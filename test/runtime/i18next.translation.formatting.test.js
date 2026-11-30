@@ -312,6 +312,13 @@ describe('i18next.translation.formatting', () => {
       });
     });
 
+    it('passes a fractional format option to the formatter without truncating it', () => {
+      instance.services.formatter.add('scale', (value, lng, { factor }) => `${value * factor}`);
+      expect(instance.services.formatter.format(20, 'scale(factor: 0.5)', 'en')).to.eql('10');
+      expect(instance.services.formatter.format(20, 'scale(factor: 1.5)', 'en')).to.eql('30');
+      expect(instance.services.formatter.format(20, 'scale(factor: 2)', 'en')).to.eql('40');
+    });
+
     it('formats values when the options cannot be serialized to JSON', () => {
       expect(instance.t('intlNumber', { val: 12345678901234567890n })).to.eql(
         'Some 12,345,678,901,234,567,890',
