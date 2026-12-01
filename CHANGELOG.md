@@ -1,3 +1,7 @@
+## Unreleased
+
+- fix: a fractional formatter option reaches the formatter as written: `{{value, scale(factor: 0.5)}}` passes `0.5` instead of `0` (since 21.6.14), and `1.5` passes `1.5` instead of `1`. Thanks @pcbeingused33 ([#2488](https://github.com/i18next/i18next/pull/2488))
+
 ## 27.2.10
 
 - fix: a formatter option that is empty or only whitespace in quotes stays a string instead of becoming `NaN`: `{{name, join(separator: ' ')}}` passes `' '` to the formatter, so a custom `join` writes "Anna Smith" instead of "AnnaNaNSmith". Thanks @arba-octo ([#2485](https://github.com/i18next/i18next/pull/2485))
