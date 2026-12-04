@@ -1,4 +1,4 @@
-## Unreleased
+## 27.2.11
 
 - fix: a fractional formatter option reaches the formatter as written: `{{value, scale(factor: 0.5)}}` passes `0.5` instead of `0` (since 21.6.14), and `1.5` passes `1.5` instead of `1`. Thanks @pcbeingused33 ([#2488](https://github.com/i18next/i18next/pull/2488))
 
