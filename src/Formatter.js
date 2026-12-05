@@ -1,14 +1,26 @@
 import baseLogger from './logger.js';
 import { getCleanedCode } from './utils.js';
 
-const parseFormatStr = (formatStr) => {
-  let formatName = formatStr.toLowerCase().trim();
-  const formatOptions = {};
-  if (formatStr.includes('(')) {
-    const p = formatStr.split('(');
-    formatName = p[0].toLowerCase().trim();
+const hasUnclosedParen = (str) => {
+  let depth = 0;
+  for (let i = 0; i < str.length; i += 1) {
+    if (str[i] === '(') depth += 1;
+    else if (str[i] === ')' && depth > 0) depth -= 1;
+  }
+  return depth > 0;
+};
 
-    const optStr = p[1].slice(0, -1);
+const parseFormatStr = (formatStr) => {
+  const trimmed = formatStr.trim();
+  let formatName = trimmed.toLowerCase();
+  const formatOptions = {};
+  const openIdx = trimmed.indexOf('(');
+  if (openIdx > -1) {
+    formatName = trimmed.slice(0, openIdx).toLowerCase().trim();
+
+    const closeIdx = trimmed.lastIndexOf(')');
+    const optStr =
+      closeIdx > openIdx ? trimmed.slice(openIdx + 1, closeIdx) : trimmed.slice(openIdx + 1);
 
     // extra for currency
     if (formatName === 'currency' && !optStr.includes(':')) {
@@ -136,7 +148,7 @@ class Formatter {
     const formats = [];
     for (let i = 0; i < rawFormats.length; i++) {
       let f = rawFormats[i];
-      while (f.indexOf('(') > -1 && !f.includes(')') && i + 1 < rawFormats.length) {
+      while (hasUnclosedParen(f) && i + 1 < rawFormats.length) {
         f = `${f}${this.formatSeparator}${rawFormats[++i]}`;
       }
       formats.push(f);
