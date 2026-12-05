@@ -56,6 +56,12 @@ describe('i18next.translation.formatting', () => {
                   customFormatWithSeparatorComma: "Hello {{myVar, join(separator: ', ')}}",
                   customFormatWithSeparatorCommaNotFirst:
                     "Hello {{myVar, upper, join(separator: ', ')}}",
+                  chainedCurrencyWithSpaceBeforeComma: '{{val, currency(USD) , uppercase}}',
+                  chainedNumberWithSpaceBeforeComma:
+                    '{{val, number(minimumFractionDigits: 2) , uppercase}}',
+                  customFormatWithParensInOption: "Hello {{myVar, join(separator: ' (or) ')}}",
+                  customFormatWithParensAndCommaInOption:
+                    "Hello {{myVar, join(separator: ' (a), ')}}",
                   boy: 'Boy',
                   boy_other: 'Boys',
                   girl: 'Girl',
@@ -326,6 +332,19 @@ describe('i18next.translation.formatting', () => {
       const user = { name: 'Ann' };
       user.self = user;
       expect(instance.t('intlNumber', { val: 1000, user })).to.eql('Some 1,000');
+    });
+
+    it('handles trailing spaces before format separator and parentheses inside format options', () => {
+      expect(instance.t('chainedCurrencyWithSpaceBeforeComma', { val: 1234.5 })).to.eql(
+        '$1,234.50',
+      );
+      expect(instance.t('chainedNumberWithSpaceBeforeComma', { val: 1234.5 })).to.eql('1,234.50');
+      expect(instance.t('customFormatWithParensInOption', { myVar: ['Alice', 'Bob'] })).to.eql(
+        'Hello Alice (or) Bob',
+      );
+      expect(
+        instance.t('customFormatWithParensAndCommaInOption', { myVar: ['Alice', 'Bob'] }),
+      ).to.eql('Hello Alice (a), Bob');
     });
   });
 });
