@@ -1,3 +1,7 @@
+## Unreleased
+
+- fix: a space before the next format separator and parentheses inside a formatter option no longer break the format: `{{val, currency(USD) , uppercase}}` writes "$1,234.50" instead of the raw "1234.5" (the option was read as `USD)`), and `{{v, join(separator: ' (or) ')}}` passes `' (or) '` instead of `''`, also when the option contains the separator (`' (a), '`). Thanks @Asimmirzac ([#2490](https://github.com/i18next/i18next/pull/2490))
+
 ## 27.2.11
 
 - fix: a fractional formatter option reaches the formatter as written: `{{value, scale(factor: 0.5)}}` passes `0.5` instead of `0` (since 21.6.14), and `1.5` passes `1.5` instead of `1`. Thanks @pcbeingused33 ([#2488](https://github.com/i18next/i18next/pull/2488))
