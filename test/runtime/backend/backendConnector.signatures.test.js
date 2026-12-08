@@ -34,6 +34,24 @@ describe('BackendConnector with different signatures', () => {
           });
         });
       });
+
+      it('should read every namespace when a loaded listener throws on a synchronous callback', () => {
+        let thrown = false;
+        connector.on('loaded', () => {
+          if (thrown) return;
+          thrown = true;
+          throw new Error('listener bug');
+        });
+        const callback = vitest.fn();
+
+        expect(() => connector.load(['en'], ['normal', 'ns2', 'ns3'], callback)).toThrow(
+          'listener bug',
+        );
+
+        expect(callback).toHaveBeenCalledTimes(1);
+        expect(callback).toHaveBeenCalledWith();
+        expect(connector.state).toEqual({ 'en|normal': 2, 'en|ns2': 2, 'en|ns3': 2 });
+      });
     });
 
     describe('#saveMissing', () => {
@@ -199,6 +217,29 @@ describe('BackendConnector with different signatures', () => {
         expect(callback).toHaveBeenCalledTimes(1);
         expect(connector.readingCalls).toBe(0);
         expect(connector.state['en|namespace3']).toBe(2);
+      });
+
+      it('should read every namespace when a loaded listener throws, then throw the error on', () => {
+        let thrown = false;
+        connector.on('loaded', () => {
+          if (thrown) return;
+          thrown = true;
+          throw new Error('listener bug');
+        });
+        const callback = vitest.fn();
+
+        expect(() => connector.load(['en'], ['ns1', 'ns2', 'ns3'], callback)).toThrow(
+          'listener bug',
+        );
+
+        expect(callback).toHaveBeenCalledTimes(1);
+        expect(callback).toHaveBeenCalledWith();
+        expect(connector.state).toEqual({ 'en|ns1': 2, 'en|ns2': 2, 'en|ns3': 2 });
+        expect(connector.store.getResourceBundle('en', 'ns3')).toEqual({
+          status: 'ok',
+          language: 'en',
+          namespace: 'ns3',
+        });
       });
 
       it('should pass an error thrown by read to the callback once', () => {

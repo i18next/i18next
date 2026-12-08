@@ -239,9 +239,17 @@ class Connector extends EventEmitter {
       return null; // pendings will trigger callback
     }
 
+    // A synchronous backend calls back inside loadOne, so an error thrown by a callback or a loaded
+    // listener lands here: the other namespaces are still read, then the first error is thrown on
+    let thrown;
     toLoad.toLoad.forEach((name) => {
-      this.loadOne(name);
+      try {
+        this.loadOne(name);
+      } catch (e) {
+        if (!thrown) thrown = { error: e };
+      }
     });
+    if (thrown) throw thrown.error;
   }
 
   load(languages, namespaces, callback) {
