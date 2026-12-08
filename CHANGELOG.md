@@ -1,6 +1,7 @@
 ## Unreleased
 
 - fix: a space before the next format separator and parentheses inside a formatter option no longer break the format: `{{val, currency(USD) , uppercase}}` writes "$1,234.50" instead of the raw "1234.5" (the option was read as `USD)`), and `{{v, join(separator: ' (or) ')}}` passes `' (or) '` instead of `''`, also when the option contains the separator (`' (a), '`). Thanks @Asimmirzac ([#2490](https://github.com/i18next/i18next/pull/2490))
+- fix: with a backend that answers synchronously (`read` returning a value, or calling its callback right away), an error thrown by a `loaded` listener or a load callback no longer stops the reads of the other namespaces: every namespace is read and the callback of `init` or `loadNamespaces` still runs, then the first error is thrown on. Since 27.2.0 a backend returning a value stopped there, leaving the remaining namespaces unread and the `init` callback never called; a synchronous callback backend always had.
 
 ## 27.2.11
 
