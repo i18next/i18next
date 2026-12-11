@@ -1,4 +1,4 @@
-## Unreleased
+## 27.2.12
 
 - fix: a space before the next format separator and parentheses inside a formatter option no longer break the format: `{{val, currency(USD) , uppercase}}` writes "$1,234.50" instead of the raw "1234.5" (the option was read as `USD)`), and `{{v, join(separator: ' (or) ')}}` passes `' (or) '` instead of `''`, also when the option contains the separator (`' (a), '`). Thanks @Asimmirzac ([#2490](https://github.com/i18next/i18next/pull/2490))
 - fix: the format separator inside the options of a format in nesting no longer cuts the format in two: `$t(key, join(separator: ', '))` passes `', '` to the formatter instead of `''`. In nesting and in `{{…}}`, a parenthesis in a quoted option value (`suffix(text: '(')`) no longer takes the next format into the options; a quote starts a value only right after `(`, `:` or `;`, so an apostrophe in a word stays text.
