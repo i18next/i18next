@@ -25,8 +25,8 @@ const withDefaults = (options) => {
 };
 
 // The language codes the user configured at init() (supportedLngs, a fallbackLng that is not a function,
-// preload, the languages in resources): changeLanguage() and loadLanguages() take them whatever their shape,
-// and loadLanguages() keeps them in preload.
+// preload, the languages in resources): changeLanguage(), loadLanguages(), loadResources() and reloadResources()
+// take them whatever their shape, and loadLanguages() keeps them in preload.
 // Taken from the options as passed, so neither loadLanguages() (it extends preload) nor added resources, nor
 // a fallbackLng function that returns the code it gets, can make an outside code count as configured.
 const configuredLanguageCodes = (options) => {
@@ -43,14 +43,15 @@ const configuredLanguageCodes = (options) => {
   return codes;
 };
 
-// A code from lng, changeLanguage(), a detector or loadLanguages() with another shape than isSafeLanguageCode()
-// allows is refused unless it is configured: apps put the language into <html lang>, URLs and file paths.
+// A code from lng, changeLanguage(), a detector, loadLanguages(), loadResources() or reloadResources() with
+// another shape than isSafeLanguageCode() allows is refused unless it is configured: apps put the language into
+// <html lang>, URLs and file paths.
 const isRefusedLanguageCode = (i18n, code) => {
   if (!isString(code) || isSafeLanguageCode(code) || i18n.configuredLngs?.has(code)) return false;
   i18n.logger.once(
     `lng:${code}`,
     'warn',
-    `refused the language code '${code.slice(0, 64)}' from lng, changeLanguage(), the language detector or loadLanguages(): it is not configured and has other characters than letters, digits, '-', '_', '@' and '.' (or '..', or more than 128). List it in supportedLngs to use it`,
+    `refused the language code '${code.slice(0, 64)}' from lng, changeLanguage(), the language detector, loadLanguages(), loadResources() or reloadResources(): it is not configured and has other characters than letters, digits, '-', '_', '@' and '.' (or '..', or more than 128). List it in supportedLngs to use it`,
   );
   return true;
 };
@@ -304,7 +305,8 @@ class I18n extends EventEmitter {
 
   loadResources(language, callback = noop) {
     let usedCallback = callback;
-    const usedLng = isString(language) ? language : this.language;
+    // a refused code is not read: the current language is loaded instead, as without a language
+    const usedLng = isString(language) && !isRefusedLanguageCode(this, language) ? language : this.language;
     if (typeof language === 'function') usedCallback = language;
 
     if (!this.options.resources || this.options.partialBundledLanguages) {
@@ -349,6 +351,11 @@ class I18n extends EventEmitter {
     if (!lngs) {
       const requested = Object.keys(this.services.backendConnector.state).map((name) => name.split('|')[0]);
       lngs = [...new Set([...(this.languages || []), ...requested])].filter((l) => l !== 'cimode');
+    } else if (isString(lngs)) {
+      // a code passed in goes to the backend as it is: refused as in loadLanguages()
+      if (isRefusedLanguageCode(this, lngs)) lngs = [];
+    } else {
+      lngs = lngs.filter((l) => !isRefusedLanguageCode(this, l));
     }
     if (!ns) ns = this.options.ns;
     if (!callback) callback = noop;

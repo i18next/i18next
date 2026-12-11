@@ -601,6 +601,18 @@ describe('v27 behavior', () => {
       expect(instance.language).to.equal('en');
     });
 
+    it('loadResources() and reloadResources() refuse such a code too', async () => {
+      const b = backend();
+      const { instance, warnings } = setup();
+      await instance.use(b).init({ debug: true, lng: 'en', fallbackLng: 'en' });
+      b.read.mockClear();
+      await instance.reloadResources([markup, 'de']);
+      await instance.reloadResources(markup);
+      instance.loadResources(markup);
+      expect(b.read.mock.calls.map(([lng]) => lng)).to.eql(['de']);
+      expect(warnings('refused the language code')).toHaveLength(1);
+    });
+
     it('with supportedLngs the input is matched as before, only an unsafe match is refused', async () => {
       const instance = i18next.createInstance();
       await instance.init({ lng: 'en', supportedLngs: ['en', 'de'], fallbackLng: 'en', resources });
