@@ -275,11 +275,33 @@ export const deepFind = (obj, path, keySeparator = '.') => {
 
 export const getCleanedCode = (code) => code?.replace(/_/g, '-');
 
+const isSpace = (c) => c === ' ' || c === '\t' || c === '\n' || c === '\r';
+
+// The parentheses of a format's options, without those in a quoted option value: a quote opens a value right
+// after `(`, `:` or `;` and closes before `)` or `;`, so `text: '('` is one value and the apostrophe of
+// `text: don't` is no quote.
 const hasUnclosedParen = (str) => {
   let depth = 0;
+  let quoted = false;
+  let prev = ''; // the last character before i that is not a space, outside a quoted value
   for (let i = 0; i < str.length; i += 1) {
-    if (str[i] === '(') depth += 1;
-    else if (str[i] === ')' && depth > 0) depth -= 1;
+    const c = str[i];
+    if (quoted) {
+      if (c === "'") {
+        let j = i + 1;
+        while (j < str.length && isSpace(str[j])) j += 1;
+        if (str[j] === ')' || str[j] === ';') {
+          quoted = false;
+          prev = c;
+        }
+      }
+    } else if (c === "'" && (prev === '(' || prev === ':' || prev === ';')) {
+      quoted = true;
+    } else {
+      if (c === '(') depth += 1;
+      else if (c === ')' && depth > 0) depth -= 1;
+      if (!isSpace(c)) prev = c;
+    }
   }
   return depth > 0;
 };

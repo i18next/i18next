@@ -65,6 +65,9 @@ describe('i18next.translation.formatting', () => {
                   nestingFormatWithCommaInOption: "$t(key5, suffix(text: ', done'))",
                   nestingFormatWithParensAndCommaInOption:
                     "$t(key5, suffix(text: ' (a), b'), uppercase)",
+                  formatWithQuotedParenInOption: "{{val, suffix(text: '('), uppercase}}",
+                  nestingFormatWithQuotedParenInOption: "$t(key5, suffix(text: '('), uppercase)",
+                  formatWithApostropheInOption: "{{val, suffix(text: x don't), uppercase}}",
                   boy: 'Boy',
                   boy_other: 'Boys',
                   girl: 'Girl',
@@ -359,6 +362,18 @@ describe('i18next.translation.formatting', () => {
       expect(instance.t('nestingFormatWithParensAndCommaInOption')).to.eql(
         'HERE IS SOME TEXT (A), B',
       );
+    });
+
+    it('a parenthesis in a quoted option value does not take the next format into the options', () => {
+      expect(instance.t('formatWithQuotedParenInOption', { val: 'abc' })).to.eql('ABC(');
+      expect(instance.t('nestingFormatWithQuotedParenInOption')).to.eql('HERE IS SOME TEXT(');
+      // an apostrophe in a word is no quote
+      expect(
+        instance.t('formatWithApostropheInOption', {
+          val: 'abc',
+          interpolation: { escapeValue: false },
+        }),
+      ).to.eql("ABCX DON'T");
     });
   });
 });
