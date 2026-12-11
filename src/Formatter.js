@@ -1,14 +1,5 @@
 import baseLogger from './logger.js';
-import { getCleanedCode } from './utils.js';
-
-const hasUnclosedParen = (str) => {
-  let depth = 0;
-  for (let i = 0; i < str.length; i += 1) {
-    if (str[i] === '(') depth += 1;
-    else if (str[i] === ')' && depth > 0) depth -= 1;
-  }
-  return depth > 0;
-};
+import { getCleanedCode, splitFormats } from './utils.js';
 
 const parseFormatStr = (formatStr) => {
   const trimmed = formatStr.trim();
@@ -144,15 +135,7 @@ class Formatter {
   format(value, format, lng, options = {}) {
     if (!format) return value;
     if (value == null) return value;
-    const rawFormats = format.split(this.formatSeparator);
-    const formats = [];
-    for (let i = 0; i < rawFormats.length; i++) {
-      let f = rawFormats[i];
-      while (hasUnclosedParen(f) && i + 1 < rawFormats.length) {
-        f = `${f}${this.formatSeparator}${rawFormats[++i]}`;
-      }
-      formats.push(f);
-    }
+    const formats = splitFormats(format, this.formatSeparator);
 
     const result = formats.reduce((mem, f) => {
       const { formatName, formatOptions } = parseFormatStr(f);

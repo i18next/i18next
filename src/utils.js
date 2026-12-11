@@ -274,3 +274,28 @@ export const deepFind = (obj, path, keySeparator = '.') => {
 };
 
 export const getCleanedCode = (code) => code?.replace(/_/g, '-');
+
+const hasUnclosedParen = (str) => {
+  let depth = 0;
+  for (let i = 0; i < str.length; i += 1) {
+    if (str[i] === '(') depth += 1;
+    else if (str[i] === ')' && depth > 0) depth -= 1;
+  }
+  return depth > 0;
+};
+
+// Formats split at the format separator, keeping a separator inside the parentheses of a format's options:
+// `join(separator: ', '), uppercase` gives `join(separator: ', ')` and ` uppercase`.
+export const splitFormats = (str, separator) => {
+  const raw = str.split(separator);
+  const formats = [];
+  for (let i = 0; i < raw.length; i += 1) {
+    let f = raw[i];
+    while (hasUnclosedParen(f) && i + 1 < raw.length) {
+      i += 1;
+      f = `${f}${separator}${raw[i]}`;
+    }
+    formats.push(f);
+  }
+  return formats;
+};

@@ -62,6 +62,9 @@ describe('i18next.translation.formatting', () => {
                   customFormatWithParensInOption: "Hello {{myVar, join(separator: ' (or) ')}}",
                   customFormatWithParensAndCommaInOption:
                     "Hello {{myVar, join(separator: ' (a), ')}}",
+                  nestingFormatWithCommaInOption: "$t(key5, suffix(text: ', done'))",
+                  nestingFormatWithParensAndCommaInOption:
+                    "$t(key5, suffix(text: ' (a), b'), uppercase)",
                   boy: 'Boy',
                   boy_other: 'Boys',
                   girl: 'Girl',
@@ -113,6 +116,10 @@ describe('i18next.translation.formatting', () => {
             );
             instance.services.formatter.add('upper', (value) =>
               value.map((item) => item.toUpperCase()),
+            );
+            instance.services.formatter.add(
+              'suffix',
+              (value, lng, options) => `${value}${options.text}`,
             );
             resolve();
           },
@@ -345,6 +352,13 @@ describe('i18next.translation.formatting', () => {
       expect(
         instance.t('customFormatWithParensAndCommaInOption', { myVar: ['Alice', 'Bob'] }),
       ).to.eql('Hello Alice (a), Bob');
+    });
+
+    it('keeps a separator and parentheses inside the options of a formatter in $t() together', () => {
+      expect(instance.t('nestingFormatWithCommaInOption')).to.eql('Here is some text, done');
+      expect(instance.t('nestingFormatWithParensAndCommaInOption')).to.eql(
+        'HERE IS SOME TEXT (A), B',
+      );
     });
   });
 });

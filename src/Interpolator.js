@@ -5,6 +5,7 @@ import {
   regexEscape,
   makeString,
   isString,
+  splitFormats,
 } from './utils.js';
 import baseLogger from './logger.js';
 
@@ -395,9 +396,8 @@ class Interpolator {
         ? match[1].lastIndexOf('}') + 1
         : match[1].indexOf(this.formatSeparator);
       if (keyEndIndex !== -1) {
-        formatters = match[1]
-          .slice(keyEndIndex)
-          .split(this.formatSeparator)
+        // a separator inside a format's options stays: $t(key, join(separator: ', '))
+        formatters = splitFormats(match[1].slice(keyEndIndex), this.formatSeparator)
           .map((elem) => elem.trim())
           .filter(Boolean);
         match[1] = match[1].slice(0, keyEndIndex);
