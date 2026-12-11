@@ -668,6 +668,61 @@ describe('i18next', () => {
   });
 
   describe('#loadLanguages()', () => {
+    it('sets the resolved language once the current language has translations, as loadResources() does', async () => {
+      let deFails = true;
+      const instance = i18next.createInstance();
+      await instance
+        .use({
+          type: 'backend',
+          read: (language, namespace, callback) => {
+            if (language === 'de' && deFails) callback(new Error('offline'), false);
+            else callback(null, { key: language });
+          },
+        })
+        .init({ lng: 'de', fallbackLng: false, maxRetries: 0 });
+      expect(instance.resolvedLanguage).to.equal(undefined);
+      deFails = false;
+      await instance.reloadResources();
+      await instance.loadLanguages('fr');
+      expect(instance.resolvedLanguage).to.equal('de');
+    });
+
+    describe('with codes from requests', () => {
+      const setup = async (ns) => {
+        const reads = [];
+        const instance = i18next.createInstance();
+        await instance
+          .use({
+            type: 'backend',
+            read: (language, namespace, callback) => {
+              reads.push(`${language}|${namespace}`);
+              if (language === 'en') callback(null, { key: 'value' });
+              else callback(new Error('not found'), false);
+            },
+          })
+          .init({ lng: 'en', fallbackLng: 'en', ns, preload: ['de'] });
+        return { instance, reads };
+      };
+
+      it('reads only the languages it adds, also when earlier failed reads are forgotten', async () => {
+        const { instance, reads } = await setup(['a', 'b']);
+        // two namespaces: 600 codes fail 1200 reads, more than the 1000 failed reads the BackendConnector keeps
+        for (let i = 0; i < 600; i += 1) await instance.loadLanguages(`x${i}`);
+        reads.length = 0;
+        await instance.loadLanguages('y');
+        expect(reads).to.eql(['y|a', 'y|b']);
+      });
+
+      it('keeps the 1000 most recent codes it added in preload, and the codes init() got', async () => {
+        const { instance } = await setup(['translation']);
+        for (let i = 0; i < 1001; i += 1) await instance.loadLanguages(`x${i}`);
+        expect(instance.options.preload).to.have.lengthOf(1001);
+        expect(instance.options.preload[0]).to.equal('de');
+        expect(instance.options.preload).not.to.include('x0');
+        expect(instance.options.preload.at(-1)).to.equal('x1000');
+      });
+    });
+
     describe('with supportedLngs', () => {
       /** @type {import('i18next').i18n} */
       let newInstance;

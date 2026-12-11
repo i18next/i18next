@@ -25,7 +25,8 @@ const withDefaults = (options) => {
 };
 
 // The language codes the user configured at init() (supportedLngs, a fallbackLng that is not a function,
-// preload, the languages in resources): changeLanguage() and loadLanguages() take them whatever their shape.
+// preload, the languages in resources): changeLanguage() and loadLanguages() take them whatever their shape,
+// and loadLanguages() keeps them in preload.
 // Taken from the options as passed, so neither loadLanguages() (it extends preload) nor added resources, nor
 // a fallbackLng function that returns the code it gets, can make an outside code count as configured.
 const configuredLanguageCodes = (options) => {
@@ -52,6 +53,25 @@ const isRefusedLanguageCode = (i18n, code) => {
     `refused the language code '${code.slice(0, 64)}' from lng, changeLanguage(), the language detector or loadLanguages(): it is not configured and has other characters than letters, digits, '-', '_', '@' and '.' (or '..', or more than 128). List it in supportedLngs to use it`,
   );
   return true;
+};
+
+// loadLanguages() adds the codes it gets to preload, and codes can come from requests: only the most recent
+// codes it added stay, like the failed loads in the BackendConnector. The codes init() got always stay.
+const maxAddedLanguages = 1000;
+
+const keepRecentAddedLanguages = (i18n, preload) => {
+  const added = preload.filter((code) => !i18n.configuredLngs?.has(code));
+  if (added.length <= maxAddedLanguages) return preload;
+  const dropped = new Set(added.slice(0, added.length - maxAddedLanguages));
+  return preload.filter((code) => !dropped.has(code));
+};
+
+// Adds a language and the languages it falls back to, once each and without cimode, to the list to load.
+const appendHierarchy = (i18n, toLoad, lng) => {
+  if (!lng || lng === 'cimode') return;
+  i18n.services.languageUtils.toResolveHierarchy(lng).forEach((l) => {
+    if (l !== 'cimode' && !toLoad.includes(l)) toLoad.push(l);
+  });
 };
 
 // Binds the member functions of the given class instance so that they can be
@@ -292,15 +312,7 @@ class I18n extends EventEmitter {
 
       const toLoad = [];
 
-      const append = lng => {
-        if (!lng) return;
-        if (lng === 'cimode') return;
-        const lngs = this.services.languageUtils.toResolveHierarchy(lng);
-        lngs.forEach(l => {
-          if (l === 'cimode') return;
-          if (!toLoad.includes(l)) toLoad.push(l);
-        });
-      };
+      const append = (lng) => appendHierarchy(this, toLoad, lng);
 
       if (!usedLng) {
         // at least load fallbacks in this case
@@ -680,10 +692,23 @@ class I18n extends EventEmitter {
       return Promise.resolve();
     }
 
-    this.options.preload = preloaded.concat(newLngs);
-    this.loadResources(err => {
+    this.options.preload = keepRecentAddedLanguages(this, preloaded.concat(newLngs));
+    const done = (err) => {
       deferred.resolve();
       if (callback) callback(err);
+    };
+    if (this.options.resources && !this.options.partialBundledLanguages) {
+      done(null);
+      return deferred;
+    }
+    // only the added languages (with their fallbacks) are read, not all of preload again: a failed read the
+    // BackendConnector no longer remembers (it keeps the most recent 1000) would be read again on every call
+    const toLoad = [];
+    newLngs.forEach((lng) => appendHierarchy(this, toLoad, lng));
+    this.services.backendConnector.load(toLoad, this.options.ns, (err) => {
+      // as in loadResources(): a language whose first read failed gets its resolved language here
+      if (!err && !this.resolvedLanguage && this.language) this.setResolvedLanguage(this.language);
+      done(err);
     });
 
     return deferred;
