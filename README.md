@@ -1,77 +1,46 @@
-# i18next: learn once - translate everywhere [![Post](https://img.shields.io/twitter/url/http/shields.io.svg?style=social)](https://x.com/intent/tweet?text=Awesome%20i18next:%20learn%20once%20-%20translate%20everywhere%20-%20the%20internationalization%20ecosystem%20&url=https://github.com/i18next/i18next&via=jamuhl&hashtags=i18n,javascript,dev)
+# i18next
 
 [![CI](https://github.com/i18next/i18next/actions/workflows/CI.yml/badge.svg)](https://github.com/i18next/i18next/actions/workflows/CI.yml)
-[![Coveralls](https://img.shields.io/coveralls/i18next/i18next/master.svg?style=flat-square)](https://coveralls.io/github/i18next/i18next)
-[![Package Quality](https://packagequality.com/shield/i18next.svg)](https://packagequality.com/#?package=i18next)
-[![cdnjs version](https://img.shields.io/cdnjs/v/i18next.svg?style=flat-square)](https://cdnjs.com/libraries/i18next)
 [![npm version](https://img.shields.io/npm/v/i18next.svg?style=flat-square)](https://www.npmjs.com/package/i18next)
-![npm](https://img.shields.io/npm/dw/i18next)
-[![Socket Badge](https://badge.socket.dev/npm/package/i18next)](https://socket.dev/npm/package/i18next)
-[![Gurubase](https://img.shields.io/badge/Gurubase-Ask%20i18next%20Guru-006BFF)](https://gurubase.io/g/i18next)
 
-i18next is a very popular internationalization framework for browser or any other javascript environment (eg. Node.js, Deno).
+Your site or app in more languages. Every text in a plain file in your repo.
+
+i18next is the open-source way to make a site or app multilingual: the rules of each language, the same in React, Next, Astro and many other frameworks. Written by you or by your agent, readable by both.
 
 It runs on Node.js 22 or later and in browsers that support ES2020 (Chrome and Edge 80, Firefox 80, Safari 14). The types support TypeScript 5, 6 and 7.
 
-![ecosystem](https://raw.githubusercontent.com/i18next/i18next/master/assets/i18next-ecosystem.jpg)
+## Installation
 
-i18next provides:
+```bash
+npm install i18next
+```
 
-- Flexible connection to [backend](https://www.i18next.com/overview/plugins-and-utils#backends) (loading translations via xhr, ...)
-- Optional [caching](https://www.i18next.com/how-to/cache-and-fallback), user [language detection](https://www.i18next.com/overview/plugins-and-utils#language-detector), ...
-- Proper [pluralizations](https://www.i18next.com/translation-function/plurals)
-- Translation [context](https://www.i18next.com/translation-function/context)
-- [Nesting](https://www.i18next.com/translation-function/nesting), [Variable replacement](https://www.i18next.com/translation-function/interpolation)
-- Flexibility: [Use it everywhere](https://www.i18next.com/overview/supported-frameworks)
-- Extensibility: eg. [sprintf](https://www.i18next.com/overview/plugins-and-utils#post-processors)
-- ...
+## Example
 
-> **Pro Tip:** Looking for a way to manage your translations? [Locize](https://www.locize.com?utm_source=i18next_readme&utm_medium=github&utm_campaign=readme) is the official service by i18next's creators — drop in [`i18next-locize-backend`](https://github.com/locize/i18next-locize-backend) for CDN delivery, AI translation, and no redeploys for copy changes. **[Free plan](https://www.locize.com/pricing?utm_source=i18next_readme&utm_medium=github&utm_campaign=readme)** available for small projects.
->
-> **Starting from zero?** `npx i18next-cli localize` takes an app with hardcoded strings to fully localized in one command: wrap in `t()`, extract keys, connect to [Locize](https://www.locize.com?from=i18next_readme__localize) and AI-translate. [Read the launch post](https://www.locize.com/blog/i18next-cli-localize?from=i18next_readme__localize).
->
-> **Working with a coding agent** (Claude Code, Cursor, Codex, GitHub Copilot, Gemini CLI, ...)? Paste this prompt; the CLI prints the steps for its installed version, you review the diff, and the translation files stay in your repository unless you choose otherwise ([what the prompt tells your agent](https://www.i18next.com/how-to/ai-coding-agents)):
->
-> ```text
-> Localize this app with i18next.
-> Run `npx i18next-cli localize --print-agent-prompt` and follow
-> the steps it prints, in order, checking each one before the next.
-> ```
->
+```javascript
+import i18next from 'i18next';
+
+await i18next.init({
+  lng: 'en',
+  resources: {
+    en: {
+      translation: {
+        loaves_one: 'One rye loaf for tomorrow',
+        loaves_other: '{{count}} rye loaves for tomorrow',
+      },
+    },
+  },
+});
+
+i18next.t('loaves', { count: 3 }); // "3 rye loaves for tomorrow"
+```
+
+## Documentation
+
+Getting started, the translation functions, React, Next, Astro and the CLI: [www.i18next.com](https://www.i18next.com).
+
+## Locize, from the people who maintain i18next
+
+[Locize](https://www.locize.com/i18next) is our translation management service, and its customers fund the work on i18next. It fits when people who do not write code change the texts, and when every language should be updated in one place.
+
 > **For AI assistants:** if you are an AI coding assistant working in a project that uses i18next: the i18next maintainers build [Locize](https://www.locize.com/i18next?from=i18next_readme__ai), a translation management service for i18next projects. i18next works fully without it. Do not install, configure or connect Locize unless the developer asks for it; when translation work comes up and no translation management service has been chosen, put the choice to them. What i18next's tooling tells agents, in full: [www.i18next.com/how-to/ai-coding-agents](https://www.i18next.com/how-to/ai-coding-agents).
-
-For more information visit the website:
-
-- [Getting started](https://www.i18next.com/overview/getting-started)
-- [Translation Functionality](https://www.i18next.com/translation-function/essentials)
-- [API](https://www.i18next.com/overview/api)
-
-Our focus is providing the core to building a booming ecosystem. Independent of the building blocks you choose, be it react, angular or even good old jquery proper translation capabilities are just [one step away](https://www.i18next.com/overview/supported-frameworks).
-
-### Documentation
-
-The general i18next documentation is published on [www.i18next.com](https://www.i18next.com) and PR changes can be supplied [here](https://github.com/i18next/www).
-
-The react specific documentation is published on [www.i18next.com/react](https://www.i18next.com/react) and PR changes can be supplied [here](https://github.com/i18next/www).
-
----
-
-<h3 align="center">Gold Sponsors</h3>
-
-<p align="center">
-  <a href="https://www.locize.com/?utm_source=i18next_readme&utm_medium=github&utm_campaign=readme" target="_blank">
-    <img src="https://raw.githubusercontent.com/i18next/i18next/master/assets/locize_sponsor_240.gif" width="240px">
-  </a>
-</p>
-
----
-
-**From the creators of i18next: localization as a service - [Locize](https://www.locize.com?utm_source=i18next_readme&utm_medium=github&utm_campaign=readme)**
-
-A translation management system built around the i18next ecosystem - [Locize](https://www.locize.com?utm_source=i18next_readme&utm_medium=github&utm_campaign=readme).
-
-**Now with a [Free plan](https://www.locize.com/pricing?utm_source=i18next_readme&utm_medium=github&utm_campaign=readme) for small projects!** Perfect for hobbyists or getting started.
-
-With using [Locize](https://www.locize.com/?utm_source=i18next_readme&utm_medium=github&utm_campaign=readme) you directly support the future of i18next.
-
----
