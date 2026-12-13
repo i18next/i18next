@@ -18,7 +18,7 @@ npm install i18next
 ## Example
 
 ```javascript
-import i18next from 'i18next'
+import i18next from 'i18next';
 
 await i18next.init({
   lng: 'en',
@@ -26,13 +26,13 @@ await i18next.init({
     en: {
       translation: {
         loaves_one: 'One rye loaf for tomorrow',
-        loaves_other: '{{count}} rye loaves for tomorrow'
-      }
-    }
-  }
-})
+        loaves_other: '{{count}} rye loaves for tomorrow',
+      },
+    },
+  },
+});
 
-i18next.t('loaves', { count: 3 }) // "3 rye loaves for tomorrow"
+i18next.t('loaves', { count: 3 }); // "3 rye loaves for tomorrow"
 ```
 
 ## Documentation
