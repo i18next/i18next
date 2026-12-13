@@ -42,20 +42,7 @@
     "type": "git",
     "url": "https://github.com/i18next/i18next.git"
   },
-  "funding": [
-    {
-      "type": "individual",
-      "url": "https://www.locize.com/i18next"
-    },
-    {
-      "type": "individual",
-      "url": "https://www.i18next.com/how-to/faq#i18next-is-awesome.-how-can-i-support-the-project"
-    },
-    {
-      "type": "individual",
-      "url": "https://www.locize.com"
-    }
-  ],
+  "funding": "https://www.locize.com/i18next",
   "engines": {
     "node": ">=22"
   },
