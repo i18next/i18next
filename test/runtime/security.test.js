@@ -264,3 +264,45 @@ describe('security: per-call interpolation options stay with their t() call', ()
     expect(instance.t('html', { user: XSS })).toBe(`<div>${XSS}</div>`);
   });
 });
+
+describe('security: a key with a huge number of segments', () => {
+  const init = async (translation) => {
+    const instance = i18next.createInstance();
+    await instance.init({ lng: 'en', fallbackLng: 'dev', resources: { en: { translation } } });
+    return instance;
+  };
+
+  // more than a spread into push() takes (V8 stops between 100,000 and 125,000, by stack depth)
+  const segments = 200000;
+
+  it('t() and exists() return instead of throwing a RangeError or joining every segment', async () => {
+    const instance = await init({ hello: 'world' });
+    const key = 'a.'.repeat(segments - 1) + 'a';
+    const start = Date.now();
+    expect(instance.t(key)).toBe(key);
+    expect(instance.exists(key)).toBe(false);
+    expect(instance.t('.'.repeat(segments))).toBe('.'.repeat(segments));
+    expect(Date.now() - start).toBeLessThan(500);
+  });
+
+  it('resolves a resource nested as deep as the key', async () => {
+    let deep = 'found';
+    for (let i = 0; i < segments; i += 1) deep = { a: deep };
+    const instance = await init(deep);
+    expect(instance.t(Array(segments).fill('a').join('.'))).toBe('found');
+  });
+
+  it('still finds a flat key with dots below a nested one up to 100 segments', async () => {
+    const flat = Array(99).fill('b').join('.');
+    const instance = await init({ a: { [flat]: 'x' } });
+    expect(instance.t(`a.${flat}`)).toBe('x');
+  });
+
+  it('interpolating a missing key of many $t( stays linear without debug', async () => {
+    const instance = await init({ hello: 'world' });
+    const key = '$t('.repeat(30000);
+    const start = Date.now();
+    expect(instance.t(key)).toBe(key);
+    expect(Date.now() - start).toBeLessThan(500);
+  });
+});

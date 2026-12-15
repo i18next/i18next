@@ -59,12 +59,14 @@ class ResourceStore extends EventEmitter {
         ? options.ignoreJSONStructure
         : this.options.ignoreJSONStructure;
 
-    const path = [lng, ns];
+    // A spread into an array, not into push(): as call arguments, a key of about 100,000 segments
+    // went past the engine's limit and t() threw `RangeError: Maximum call stack size exceeded`
+    let path = [lng, ns];
     if (key) {
       if (Array.isArray(key)) {
-        path.push(...key);
+        path = [lng, ns, ...key];
       } else if (isString(key) && keySeparator) {
-        path.push(...key.split(keySeparator));
+        path = [lng, ns, ...key.split(keySeparator)];
       } else {
         path.push(key);
       }

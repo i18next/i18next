@@ -175,7 +175,9 @@ class Interpolator {
     // string literal and inject extra nesting options (e.g. redirect lng/ns).
     // A `{{var}}` there is escaped for JSON by nest(), whatever escapeValue is.
     // See the CHANGELOG (26.0.6 and later) and the security docs.
-    if (typeof str === 'string' && /\$t\([^)]*\{[^}]*\{\{-/.test(str)) {
+    // Only with debug, where warn() writes: the regexp is quadratic on a long `$t($t($t(` text,
+    // and t() interpolates a missing key, which may come from a request.
+    if (this.logger.debug && typeof str === 'string' && /\$t\([^)]*\{[^}]*\{\{-/.test(str)) {
       this.logger.warn(
         'nesting options string contains a variable inserted unescaped with {{- }}: ' +
           'if its value is attacker-controlled it can inject additional nesting options ' +
