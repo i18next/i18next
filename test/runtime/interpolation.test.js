@@ -662,6 +662,20 @@ describe('Interpolator', () => {
         expect(target[test.method].apply(target, test.args)).to.eql(test.expected);
       });
     });
+
+    it('resets the regexps only for a text with the prefix', () => {
+      const target = new Interpolator({});
+      const reset = target.resetRegExp;
+      let resets = 0;
+      target.resetRegExp = function resetRegExp() {
+        resets += 1;
+        return reset.call(this);
+      };
+      expect(target.interpolate('no placeholder', { a: '1' })).to.eql('no placeholder');
+      expect(resets).to.eql(0);
+      expect(target.interpolate('{{a}}', { a: '1' })).to.eql('1');
+      expect(resets).to.eql(1);
+    });
   });
 });
 
