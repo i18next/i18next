@@ -310,6 +310,16 @@ describe('security: a key with a huge number of segments', () => {
     expect(instance.t(`a.${flat}`)).toBe('x');
   });
 
+  it('still finds a whole flat key of more segments whose value is empty or 0', async () => {
+    const empty = Array(150).fill('e').join('.');
+    const zero = Array(150).fill('z').join('.');
+    const instance = await init({ [empty]: '', [zero]: 0 });
+    // the lookup finds them; what t() makes of '' is up to returnEmptyString (false by default)
+    expect(instance.store.getResource('en', 'translation', empty)).toBe('');
+    expect(instance.store.getResource('en', 'translation', zero)).toBe(0);
+    expect(instance.t(zero, { returnObjects: true })).toBe(0);
+  });
+
   it('interpolating a missing key of many $t( stays linear without debug', async () => {
     const instance = await init({ hello: 'world' });
     const key = '$t('.repeat(30000);

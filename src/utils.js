@@ -242,8 +242,11 @@ export const deepFind = (obj, path, keySeparator = '.') => {
   }
   const tokens = path.split(keySeparator);
   // Joining segments into flat keys costs segments x length: a key from a request with 100,000
-  // segments held t() for seconds. Beyond this, only the flat key above and the nested path count.
-  if (tokens.length > MAX_JOINED_SEGMENTS) return undefined;
+  // segments held t() for seconds. Beyond this, only the whole flat key (also with an empty or 0
+  // value, which the check above skips) and the nested path count.
+  if (tokens.length > MAX_JOINED_SEGMENTS) {
+    return Object.prototype.hasOwnProperty.call(obj, path) ? obj[path] : undefined;
+  }
   let current = obj;
   for (let i = 0; i < tokens.length;) {
     if (!current || typeof current !== 'object') {
