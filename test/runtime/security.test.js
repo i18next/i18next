@@ -255,6 +255,18 @@ describe('security: per-call interpolation options stay with their t() call', ()
     expect(instance.t('html', { user: XSS })).toBe(`<div>${ESCAPED}</div>`);
   });
 
+  it('per-call options that make the interpolator setup throw do not stay behind', async () => {
+    const instance = await init();
+    // a non-string prefix throws in init(), after escapeValue was already set
+    expect(() =>
+      instance.t('html', { user: XSS, interpolation: { escapeValue: false, prefix: 5 } }),
+    ).toThrow();
+    expect(instance.t('html', { user: XSS })).toBe(`<div>${ESCAPED}</div>`);
+    // nor after a later call with options of its own, which saves and restores the state
+    instance.t('html', { user: XSS, interpolation: { skipOnVariables: true } });
+    expect(instance.t('html', { user: XSS })).toBe(`<div>${ESCAPED}</div>`);
+  });
+
   it('a nested $t() does not end the escapeValue: true of the call it is nested in', async () => {
     const instance = await init({ escapeValue: false });
     expect(instance.t('twoNestings', { user: XSS, interpolation: { escapeValue: true } })).toBe(

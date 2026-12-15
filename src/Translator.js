@@ -422,12 +422,13 @@ class Translator extends EventEmitter {
       // the settings it had before, so a nested t() with options of its own hands back the
       // options of the call around it, not the instance's.
       const previous = opt.interpolation ? { ...this.interpolator } : undefined;
-      if (previous)
-        this.interpolator.init({
-          ...opt,
-          ...{ interpolation: { ...this.options.interpolation, ...opt.interpolation } },
-        });
       try {
+        // inside the try: options that make init() throw halfway are rolled back too
+        if (previous)
+          this.interpolator.init({
+            ...opt,
+            ...{ interpolation: { ...this.options.interpolation, ...opt.interpolation } },
+          });
         const skipOnVariables =
           isString(res) &&
           (opt?.interpolation?.skipOnVariables !== undefined
