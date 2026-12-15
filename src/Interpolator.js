@@ -248,10 +248,14 @@ class Interpolator {
           continue;
         }
         const matchedVar = match[1].trim();
+        const matchEnd = todo.regex.lastIndex;
         value = handleFormat(matchedVar);
+        // a formatter or handler that calls t() resets the shared regexps: scan on after this match
+        todo.regex.lastIndex = matchEnd;
         if (value === undefined) {
           if (typeof missingInterpolationHandler === 'function') {
             const temp = missingInterpolationHandler(str, match, options);
+            todo.regex.lastIndex = matchEnd;
             value = isString(temp) ? temp : '';
           } else if (
             options &&

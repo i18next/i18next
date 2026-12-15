@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import Interpolator from '../../src/Interpolator';
+import i18next from '../../src/i18next.js';
 
 describe('Interpolator', () => {
   describe('interpolate()', () => {
@@ -661,5 +662,38 @@ describe('Interpolator', () => {
         expect(target[test.method].apply(target, test.args)).to.eql(test.expected);
       });
     });
+  });
+});
+
+describe('Interpolator with a formatter that calls t()', () => {
+  it('does not fill in a placeholder inside a value under skipOnVariables', async () => {
+    const instance = i18next.createInstance();
+    await instance.init({
+      lng: 'en',
+      resources: { en: { translation: { k: '{{a}} {{c, tr}}', x: 'X' } } },
+    });
+    instance.services.formatter.add('tr', (value, lng) => instance.t(value, { lng }));
+    expect(instance.t('k', { a: '{{b}}', b: 'secret', c: 'x' })).toBe('{{b}} X');
+  });
+
+  it('does not loop on a missing variable with alwaysFormat', async () => {
+    const instance = i18next.createInstance();
+    let calls = 0;
+    instance.use({
+      type: 'formatter',
+      format: (value) => {
+        calls += 1;
+        if (calls > 100) throw new Error('loops');
+        instance.t('x');
+        return value;
+      },
+    });
+    await instance.init({
+      lng: 'en',
+      interpolation: { alwaysFormat: true },
+      resources: { en: { translation: { k: 'Hi {{missing}}', x: 'X' } } },
+    });
+    expect(instance.t('k', {})).toBe('Hi {{missing}}');
+    expect(calls).toBe(1);
   });
 });
