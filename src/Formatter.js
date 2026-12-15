@@ -46,27 +46,19 @@ const parseFormatStr = (formatStr) => {
   };
 };
 
-// The cache key holds the options of the t() call, and so the interpolated values: a formatter is
-// kept for each new value. Without a limit, a long running process that formats ever new
-// amounts, dates or names keeps them all (#2227).
+// The cache key holds the options of the t() call, and so its other interpolated values: a
+// formatter is kept for each new one. Without a limit, a long running process that formats ever
+// new amounts, dates or names keeps them all (#2227).
 const cachedFormattersLimit = 1000;
 
 const createCachedFormatter = (fn) => {
   const cache = new Map();
   return (v, l, o) => {
     let optForCache = o;
-    // this cache optimization will only work for keys having 1 interpolated value
-    if (
-      o &&
-      o.interpolationkey &&
-      o.formatParams &&
-      o.formatParams[o.interpolationkey] &&
-      o[o.interpolationkey]
-    ) {
-      optForCache = {
-        ...optForCache,
-        [o.interpolationkey]: undefined,
-      };
+    // the value to format is passed to the formatter, not built into it: one formatter serves
+    // every value (#2492). Other values of the call stay in the key.
+    if (o?.interpolationkey && o[o.interpolationkey] !== undefined) {
+      optForCache = { ...o, [o.interpolationkey]: undefined };
     }
     let key;
     try {
