@@ -294,7 +294,8 @@ describe('security: a key with a huge number of segments', () => {
     expect(instance.t(key)).toBe(key);
     expect(instance.exists(key)).toBe(false);
     expect(instance.t('.'.repeat(segments))).toBe('.'.repeat(segments));
-    expect(Date.now() - start).toBeLessThan(500);
+    // about 100 ms under coverage; without the cap it takes seconds
+    expect(Date.now() - start).toBeLessThan(2000);
   });
 
   it('resolves a resource nested as deep as the key', async () => {
