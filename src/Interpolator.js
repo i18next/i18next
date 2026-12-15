@@ -167,8 +167,6 @@ class Interpolator {
       );
     };
 
-    this.resetRegExp();
-
     // Security warning: a `{{- var}}` inside a $t() nesting options block
     // (i.e. $t(key, { ... "{{- var}}" ... })) is inserted unescaped, so an
     // attacker-controlled value that contains `"` can break out of the JSON
@@ -196,6 +194,8 @@ class Interpolator {
 
     // no placeholder at all: neither regexp can match
     if (isString(str) && !str.includes(this.prefixText)) return str;
+
+    this.resetRegExp();
 
     if (!escape) {
       escape = (val) => (this.escapeValue ? this.escape(val) : val);
