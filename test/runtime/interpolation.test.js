@@ -256,6 +256,35 @@ describe('Interpolator', () => {
 
       expect(ip.interpolate.apply(ip, test.args)).to.eql(test.expected);
     });
+
+    it('scans from the start after a throw and a text without a placeholder', () => {
+      expect(() => {
+        ip.interpolate('test {{test, throw}} and some more text', { test: 'up' });
+      }).to.throw(Error, 'Formatter error');
+      expect(ip.interpolate('no placeholder', {})).to.eql('no placeholder');
+      expect(ip.interpolate('{{a}} {{b}}', { a: 'A', b: 'B' })).to.eql('A B');
+    });
+
+    [false, true].forEach((thenPlain) => {
+      it(`fills in a placeholder before a {{- }} whose formatter caught a throw of a nested t()${thenPlain ? ', then translated a plain text' : ''}`, () => {
+        const nesting = new Interpolator({
+          interpolation: {
+            escapeValue: false,
+            format(value, format) {
+              if (format === 'throw') throw new Error('Formatter error');
+              try {
+                nesting.interpolate('a nested text {{v, throw}}', { v: 1 });
+              } catch (err) {
+                // the formatter goes on without the nested text
+              }
+              if (thenPlain) nesting.interpolate('a plain nested text', {});
+              return value.toUpperCase();
+            },
+          },
+        });
+        expect(nesting.interpolate('{{x}} {{- y, nested}}', { x: 'X', y: 'y' })).to.eql('X Y');
+      });
+    });
   });
 
   describe('interpolate() - with formatter using a special formatSeparator', () => {

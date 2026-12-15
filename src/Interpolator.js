@@ -242,6 +242,8 @@ class Interpolator {
     let shift = 0;
     todos.forEach((todo) => {
       replaces = 0;
+      // from the start: a t() inside a callback of the unescape pass may have moved the regexp
+      todo.regex.lastIndex = 0;
       while ((match = todo.regex.exec(str))) {
         const at = match.index - shift;
         const written = unescapedValues.find(([start, end]) => at >= start && at < end);
