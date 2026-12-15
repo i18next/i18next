@@ -197,3 +197,70 @@ describe('security: nest() does not rescan resolved values', () => {
     expect(out).to.equal(`ns:$t(${filler}${'X'.repeat(2000)}`);
   });
 });
+
+describe('security: per-call interpolation options stay with their t() call', () => {
+  const XSS = '<script>alert(1)</script>';
+  const ESCAPED = '&lt;script&gt;alert(1)&lt;/script&gt;';
+  // String() throws for it: an object parsed from a JSON request body
+  const unconvertible = () => JSON.parse('{"toString":"x"}');
+
+  const init = async (interpolation) => {
+    const instance = i18next.createInstance();
+    await instance.init({
+      lng: 'en',
+      interpolation,
+      resources: {
+        en: {
+          translation: {
+            email: 'Hello {{name}}',
+            html: '<div>{{user}}</div>',
+            nested: 'A $t(email)',
+            a: 'A',
+            twoNestings: '$t(a) $t(missing, {"defaultValue": "{{user}}"})',
+          },
+        },
+      },
+    });
+    return instance;
+  };
+
+  it('a throw during interpolation does not leave escapeValue: false on the shared interpolator', async () => {
+    const instance = await init();
+    const clone = instance.cloneInstance();
+    expect(() =>
+      clone.t('email', { name: unconvertible(), interpolation: { escapeValue: false } }),
+    ).toThrow();
+    expect(instance.cloneInstance().t('html', { user: XSS })).toBe(`<div>${ESCAPED}</div>`);
+    expect(instance.t('html', { user: XSS })).toBe(`<div>${ESCAPED}</div>`);
+  });
+
+  it('a throw in a nested t() does not leave a custom escape behind', async () => {
+    const instance = await init();
+    expect(() =>
+      instance.t('nested', { name: unconvertible(), interpolation: { escape: (v) => v } }),
+    ).toThrow();
+    expect(instance.t('html', { user: XSS })).toBe(`<div>${ESCAPED}</div>`);
+  });
+
+  it('a throwing missingInterpolationHandler does not leave the per-call options behind', async () => {
+    const instance = await init();
+    expect(() =>
+      instance.t('email', {
+        interpolation: { escapeValue: false },
+        missingInterpolationHandler: () => {
+          throw new Error('handler');
+        },
+      }),
+    ).toThrow('handler');
+    expect(instance.t('html', { user: XSS })).toBe(`<div>${ESCAPED}</div>`);
+  });
+
+  it('a nested $t() does not end the escapeValue: true of the call it is nested in', async () => {
+    const instance = await init({ escapeValue: false });
+    expect(instance.t('twoNestings', { user: XSS, interpolation: { escapeValue: true } })).toBe(
+      `A ${ESCAPED}`,
+    );
+    // and the instance setting is back afterwards
+    expect(instance.t('html', { user: XSS })).toBe(`<div>${XSS}</div>`);
+  });
+});

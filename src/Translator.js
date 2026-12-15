@@ -417,62 +417,69 @@ class Translator extends EventEmitter {
       );
     } else if (!opt.skipInterpolation) {
       // i18next.parsing
-      if (opt.interpolation)
+      // Per-call interpolation options are set on the interpolator this instance shares with its
+      // clones for this call only: whatever way the call ends (a throw included), it gets back
+      // the settings it had before, so a nested t() with options of its own hands back the
+      // options of the call around it, not the instance's.
+      const previous = opt.interpolation ? { ...this.interpolator } : undefined;
+      if (previous)
         this.interpolator.init({
           ...opt,
           ...{ interpolation: { ...this.options.interpolation, ...opt.interpolation } },
         });
-      const skipOnVariables =
-        isString(res) &&
-        (opt?.interpolation?.skipOnVariables !== undefined
-          ? opt.interpolation.skipOnVariables
-          : this.options.interpolation.skipOnVariables);
-      let nestBef;
-      if (skipOnVariables) {
-        const nb = res.includes(this.interpolator.nestingPrefixText)
-          ? res.match(this.interpolator.nestingRegexp)
-          : null;
-        // has nesting aftbeforeer interpolation
-        nestBef = nb && nb.length;
-      }
+      try {
+        const skipOnVariables =
+          isString(res) &&
+          (opt?.interpolation?.skipOnVariables !== undefined
+            ? opt.interpolation.skipOnVariables
+            : this.options.interpolation.skipOnVariables);
+        let nestBef;
+        if (skipOnVariables) {
+          const nb = res.includes(this.interpolator.nestingPrefixText)
+            ? res.match(this.interpolator.nestingRegexp)
+            : null;
+          // has nesting aftbeforeer interpolation
+          nestBef = nb && nb.length;
+        }
 
-      // interpolate
-      let data = opt.replace && !isString(opt.replace) ? opt.replace : opt;
-      if (this.options.interpolation.defaultVariables)
-        data = { ...this.options.interpolation.defaultVariables, ...data };
-      res = this.interpolator.interpolate(
-        res,
-        data,
-        opt.lng || this.language || resolved.usedLng,
-        opt,
-      );
-
-      // nesting
-      if (skipOnVariables) {
-        const na = res.includes(this.interpolator.nestingPrefixText)
-          ? res.match(this.interpolator.nestingRegexp)
-          : null;
-        // has nesting after interpolation
-        const nestAft = na && na.length;
-        if (nestBef < nestAft) opt.nest = false;
-      }
-      if (!opt.lng && resolved && resolved.res) opt.lng = this.language || resolved.usedLng;
-      if (opt.nest !== false)
-        res = this.interpolator.nest(
+        // interpolate
+        let data = opt.replace && !isString(opt.replace) ? opt.replace : opt;
+        if (this.options.interpolation.defaultVariables)
+          data = { ...this.options.interpolation.defaultVariables, ...data };
+        res = this.interpolator.interpolate(
           res,
-          (...args) => {
-            if (lastKey?.[0] === args[0] && !opt.context) {
-              this.logger.warn(
-                `It seems you are nesting recursively key: ${args[0]} in key: ${key[0]}`,
-              );
-              return null;
-            }
-            return this.translate(...args, key);
-          },
+          data,
+          opt.lng || this.language || resolved.usedLng,
           opt,
         );
 
-      if (opt.interpolation) this.interpolator.reset();
+        // nesting
+        if (skipOnVariables) {
+          const na = res.includes(this.interpolator.nestingPrefixText)
+            ? res.match(this.interpolator.nestingRegexp)
+            : null;
+          // has nesting after interpolation
+          const nestAft = na && na.length;
+          if (nestBef < nestAft) opt.nest = false;
+        }
+        if (!opt.lng && resolved && resolved.res) opt.lng = this.language || resolved.usedLng;
+        if (opt.nest !== false)
+          res = this.interpolator.nest(
+            res,
+            (...args) => {
+              if (lastKey?.[0] === args[0] && !opt.context) {
+                this.logger.warn(
+                  `It seems you are nesting recursively key: ${args[0]} in key: ${key[0]}`,
+                );
+                return null;
+              }
+              return this.translate(...args, key);
+            },
+            opt,
+          );
+      } finally {
+        if (previous) Object.assign(this.interpolator, previous);
+      }
     }
 
     // post process
