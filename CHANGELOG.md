@@ -1,3 +1,8 @@
+## Unreleased
+
+- perf: `t()` of a text without a placeholder no longer resets the interpolation regexps, about 20% faster; the output does not change. Thanks @g4lb ([#2494](https://github.com/i18next/i18next/issues/2494))
+- fix: a formatter of a `{{- var}}` that catches the error of a nested `t()` no longer leaves the `{{var}}` placeholders before it unfilled
+
 ## 27.2.13
 
 - security: a `t()` call with `interpolation` options of its own no longer leaves them on the interpolator the instance shares with its clones. A value that cannot become a string (an object with a `toString` key from a JSON body, for example) threw before they were put back, so later `t()` calls of the instance and its clones ran with that call's `escapeValue: false` or `escape`; options that made the interpolator's setup throw (a `prefix` that is not a string) did the same. And a nested `$t()` put the instance's options back early: with `escapeValue: false` on the instance, a `$t(key, { "defaultValue": "{{var}}" })` inside the text lost the call's `escapeValue: true` (since 27.2.3; react-i18next's `Trans` passes it). Thanks @0xluk3 ([GHSA-8wxj-2q28-5gvw](https://github.com/i18next/i18next/security/advisories/GHSA-8wxj-2q28-5gvw))
