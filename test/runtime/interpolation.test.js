@@ -676,6 +676,26 @@ describe('Interpolator with a formatter that calls t()', () => {
     expect(instance.t('k', { a: '{{b}}', b: 'secret', c: 'x' })).toBe('{{b}} X');
   });
 
+  it('does not fill in a placeholder inside a value when a value or escape calls t()', async () => {
+    const instance = i18next.createInstance();
+    await instance.init({
+      lng: 'en',
+      resources: { en: { translation: { k: '{{a}} {{c}}', x: 'X' } } },
+    });
+    // a "lazy label" whose toString calls t()
+    const lazy = { toString: () => instance.t('x') };
+    expect(instance.t('k', { a: '{{b}}', b: 'secret', c: lazy })).toBe('{{b}} X');
+    // a custom escape that calls t()
+    expect(
+      instance.t('k', {
+        a: '{{b}}',
+        b: 'secret',
+        c: 'y',
+        interpolation: { escape: (v) => (v === 'y' ? instance.t('x') : v) },
+      }),
+    ).toBe('{{b}} X');
+  });
+
   it('does not loop on a missing variable with alwaysFormat', async () => {
     const instance = i18next.createInstance();
     let calls = 0;

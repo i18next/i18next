@@ -296,8 +296,9 @@ class Interpolator {
           } else {
             shift += safeValue.length - match[0].length;
           }
-          todo.regex.lastIndex += safeValue.length;
-          todo.regex.lastIndex -= match[0].length;
+          // from matchEnd, not from lastIndex: a value's toString or an escape function that calls
+          // t() resets the shared regexps too
+          todo.regex.lastIndex = matchEnd + safeValue.length - match[0].length;
         } else {
           todo.regex.lastIndex = 0;
         }
