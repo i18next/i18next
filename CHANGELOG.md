@@ -1,4 +1,4 @@
-## Unreleased
+## 27.2.14
 
 - perf: `t()` of a text without a placeholder no longer resets the interpolation regexps, about 20% faster; the output does not change. Thanks @g4lb ([#2494](https://github.com/i18next/i18next/issues/2494))
 - fix: a formatter of a `{{- var}}` that catches the error of a nested `t()` no longer leaves the `{{var}}` placeholders before it unfilled
