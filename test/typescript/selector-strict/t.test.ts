@@ -59,4 +59,21 @@ describe('t (strict)', () => {
 
     expectTypeOf(tScoped(($) => $.deep)).toEqualTypeOf<'deeply nested in ns2'>();
   });
+
+  // react-i18next#1955
+  it("a per-call `keyPrefix: ''` turns the bound selector keyPrefix off", () => {
+    const tScoped = getFixedT(null, 'ns2', ($) => $.ns2.nested);
+
+    expectTypeOf(
+      tScoped(($) => $.ns2.fromNs2, { keyPrefix: '' }),
+    ).toEqualTypeOf<'hello from ns2'>();
+  });
+
+  it('a per-call string `keyPrefix` keeps the bound selector keyPrefix, as strict types no string prefix', () => {
+    const tScoped = getFixedT(null, 'ns2', ($) => $.ns2.nested);
+
+    expectTypeOf(
+      tScoped(($) => $.deep, { keyPrefix: 'nested' }),
+    ).toEqualTypeOf<'deeply nested in ns2'>();
+  });
 });

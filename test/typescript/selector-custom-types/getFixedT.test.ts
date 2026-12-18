@@ -83,4 +83,78 @@ describe('getFixedT', () => {
     const t = i18next.getFixedT(null, 'alternate', ($) => $.foobar.deep);
     expectTypeOf(t(($) => $.deeper.deeeeeper)).toEqualTypeOf<'foobar'>();
   });
+
+  // react-i18next#1955: the bound keyPrefix can be overridden per call, `''` for none
+  describe('with a per-call `keyPrefix`', () => {
+    const t = i18next.getFixedT(null, 'alternate', 'foobar.deep');
+
+    it("reaches a key at the root of the namespace with `keyPrefix: ''`", () => {
+      expectTypeOf(t(($) => $.baz, { keyPrefix: '' })).toEqualTypeOf<'baz'>();
+    });
+
+    it('scopes the selector to another prefix', () => {
+      expectTypeOf(t(($) => $.barfoo, { keyPrefix: 'foobar' })).toEqualTypeOf<'barfoo'>();
+    });
+
+    it('scopes the selector to a deeper prefix', () => {
+      expectTypeOf(
+        t(($) => $.deeeeeper, { keyPrefix: 'foobar.deep.deeper' }),
+      ).toEqualTypeOf<'foobar'>();
+    });
+
+    it("works with `ns` and `keyPrefix: ''`", () => {
+      expectTypeOf(t(($) => $.foo, { ns: 'custom', keyPrefix: '' })).toEqualTypeOf<'foo'>();
+    });
+
+    it('works on a `t` without a bound prefix', () => {
+      const tNoPrefix = i18next.getFixedT(null, 'alternate');
+      expectTypeOf(tNoPrefix(($) => $.barfoo, { keyPrefix: 'foobar' })).toEqualTypeOf<'barfoo'>();
+    });
+
+    it('keeps the bound prefix for a `keyPrefix` typed as `string`', () => {
+      const dynamicPrefix: string = 'foobar.deep';
+      expectTypeOf(
+        t(($) => $.deeper.deeeeeper, { keyPrefix: dynamicPrefix }),
+      ).toEqualTypeOf<'foobar'>();
+    });
+
+    it('rejects a key outside the per-call prefix', () => {
+      // @ts-expect-error `barfoo` is under `foobar`, not at the root
+      assertType(t(($) => $.barfoo, { keyPrefix: '' }));
+      // @ts-expect-error `deeper` is under `foobar.deep`, not under `foobar`
+      assertType(t(($) => $.deeper, { keyPrefix: 'foobar' }));
+    });
+
+    it('checks the key against the per-call prefix, not the bound one', () => {
+      // valid under the bound `foobar.deep`, missing under `foobar` at runtime
+      // @ts-expect-error
+      assertType(t(($) => $.deeper.deeeeeper, { keyPrefix: 'foobar' }));
+    });
+
+    it('checks the key against each member of a union of prefixes', () => {
+      const unionPrefix = 'foobar' as 'foobar' | 'foobar.deep';
+      // @ts-expect-error `deeper` is missing under `foobar`
+      assertType(t(($) => $.deeper.deeeeeper, { keyPrefix: unionPrefix }));
+    });
+
+    it('rejects a prefix that does not exist', () => {
+      // @ts-expect-error
+      assertType(t(($) => $.baz, { keyPrefix: 'nope' }));
+    });
+
+    it('keeps the return types of the other options', () => {
+      expectTypeOf(t(($) => $.baz, { keyPrefix: '', defaultValue: 'dv' })).toEqualTypeOf<
+        'baz' | 'dv'
+      >();
+      expectTypeOf(t(($) => $.foobar.deep, { keyPrefix: '', returnObjects: true })).toEqualTypeOf<{
+        deeper: { deeeeeper: 'foobar' };
+      }>();
+      expectTypeOf(
+        t(($) => $.beverage, { ns: 'ctx', keyPrefix: '', context: 'beer' }),
+      ).toEqualTypeOf<'fresh beer'>();
+      expectTypeOf(
+        t(($) => $.foo, { ns: 'plurals', keyPrefix: '', count: 2 }),
+      ).toEqualTypeOf<'foo'>();
+    });
+  });
 });

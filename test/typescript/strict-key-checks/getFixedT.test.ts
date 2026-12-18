@@ -30,4 +30,16 @@ describe('getFixedT with keyPrefix in options (issue #2318)', () => {
     const t = i18next.getFixedT('en', 'alternate', 'foobar');
     expectTypeOf(t('barfoo')).toEqualTypeOf<'barfoo'>();
   });
+
+  // react-i18next#1955: `keyPrefix: ''` turns the bound prefix off
+  it("should reach a key at the root of the namespace with keyPrefix ''", () => {
+    const t = i18next.getFixedT('en', 'alternate', 'foobar');
+    expectTypeOf(t('baz', { keyPrefix: '' })).toEqualTypeOf<'baz'>();
+  });
+
+  it("should reject a key under the bound prefix with keyPrefix ''", () => {
+    const t = i18next.getFixedT('en', 'alternate', 'foobar');
+    // @ts-expect-error - 'barfoo' is under 'foobar', not at the root
+    assertType(t('barfoo', { keyPrefix: '' }));
+  });
 });

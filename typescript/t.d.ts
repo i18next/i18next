@@ -774,8 +774,23 @@ export type AppendKeyPrefix<Key, KPrefix> = _NoStrictNullChecks extends true // 
  * options over the interface-level `KPrefix` (set via getFixedT's 3rd argument).
  */
 export type EffectiveKPrefix<KPrefix, TOpt> = TOpt extends { keyPrefix: infer OptKP extends string }
-  ? OptKP
+  ? _CallKeyPrefix<OptKP>
   : KPrefix;
+
+/** A per-call `keyPrefix`: `''` turns the bound prefix off (getFixedT, since v23.12.0). */
+type _CallKeyPrefix<KP> = KP extends '' ? undefined : KP;
+/**
+ * The source of a selector under a per-call `keyPrefix`. A non-literal `string`
+ * keeps the bound one, and so does a string prefix under `enableSelector: 'strict'`,
+ * which types no string prefix (its sources start at the namespace); `''` is typed there too.
+ */
+type _CallKeyPrefixSource<Ns extends Namespace, KPrefix, KP> = string extends KP
+  ? GetSource<Ns, KPrefix>
+  : KP extends ''
+    ? GetSource<Ns, undefined>
+    : [_EnableSelector] extends ['strict']
+      ? GetSource<Ns, KPrefix>
+      : GetSource<Ns, KP>;
 
 /** `parseInterpolation: 'icu'` or `'mf2'`: messages are typed by their arguments. */
 type _ParsesMessageFormat = [_ParseInterpolation] extends ['icu'] | ['mf2'] ? true : false;
@@ -1144,6 +1159,30 @@ export interface TFunctionSelector<Ns extends Namespace, KPrefix, Source> extend
     key: SelectorKey | SelectorKey[],
     ...args: [options?: Opts & $Dictionary]
   ): DefaultTReturn<Opts>;
+
+  // ── Single selector with a per-call `keyPrefix` (and optional `ns`) ────────
+  // The bound `t` of getFixedT / useTranslation takes a `keyPrefix` per call,
+  // `''` for none: the selector is typed against that prefix instead of the
+  // bound one. Before the `ns` overloads, which apply the bound prefix. An
+  // array of selectors still gets the bound prefix.
+  <
+    Target extends ConstrainTarget<Opts>,
+    const NewKPrefix extends string,
+    const Opts extends SelectorOptions<NewNs>,
+    const NewNs extends NsArg<Ns> & Namespace = Ns,
+    NewSrc extends _CallKeyPrefixSource<NewNs, KPrefix, NewKPrefix> = _CallKeyPrefixSource<
+      NewNs,
+      KPrefix,
+      NewKPrefix
+    >,
+  >(
+    selector: SelectorFn<NewSrc, ApplyTarget<Target, Opts>, Opts>,
+    options: Opts &
+      InterpolationMap<DeepUnwrapPlural<Target>> & {
+        keyPrefix: NewKPrefix;
+        ns?: NewNs;
+      } & (Target extends PluralValue<string> ? { count: number } : {}),
+  ): SelectorReturn<Target, Opts>;
 
   // ── Array of selectors with explicit `ns` ───────────────────────────────────
   <
