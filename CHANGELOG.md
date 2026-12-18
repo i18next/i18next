@@ -1,4 +1,4 @@
-## Unreleased
+## 27.2.15
 
 - fix(types): a per-call `keyPrefix` on the `t` of `getFixedT` / `useTranslation` types a single selector (an array of selectors still gets the bound prefix), and `keyPrefix: ''` (no prefix) type-checks with a selector and with a string key: `t($ => $.close, { keyPrefix: '' })` no longer fails to compile. The selector is checked against the per-call prefix, so a key that is missing under it (or under one member of a union of prefixes) is a type error, as it is missing at runtime. Under `enableSelector: 'strict'`, which types no string prefix, only `''` is typed per call. Thanks @OahMada ([react-i18next#1955](https://github.com/i18next/react-i18next/issues/1955))
 
