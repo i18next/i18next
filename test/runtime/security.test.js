@@ -329,3 +329,18 @@ describe('security: a key with a huge number of segments', () => {
     expect(Date.now() - start).toBeLessThan(500);
   });
 });
+
+describe('security: unclosed formatter options stay linear', () => {
+  it('does not rescan every accumulated separator through public t()', async () => {
+    const instance = i18next.createInstance();
+    await instance.init({ lng: 'en', resources: { en: { translation: { x: 'X' } } } });
+
+    for (const control of [false, true]) {
+      const format = control ? 'join()' : 'join(';
+      const key = `{{x, ${format}${','.repeat(32000)}}}`;
+      const start = Date.now();
+      expect(instance.t(key, { x: 'X' })).toBe('X');
+      expect(Date.now() - start).toBeLessThan(500);
+    }
+  });
+});
