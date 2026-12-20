@@ -210,6 +210,10 @@ describe('i18next.interpolation.nesting: values passed on in $t() options', () =
         // eslint-disable-next-line no-template-curly-in-string
         testDefaultValuePrice: '$t(missing, { "defaultValue": "${{amount}}" })',
         testDefaultValueOwnVariable: '$t(missing, { "n": 3, "defaultValue": "{{n}} items" })',
+        testDefaultValueNumber: 'n: $t(missing, { "defaultValue": 5 })',
+        // placeholders with a prefix and suffix without regex characters: __n__
+        testDefaultValueUnderscore: '$t(missing, { "n": 3, "defaultValue": "__n__ items" })',
+        testDefaultValueUnderscoreValue: '$t(missing, { "defaultValue": "<b>__name__</b>" })',
         list: ['a', 'b'],
         testJoinArrays: '$t(list, { "joinArrays": "{{separator}}" })',
         testJoinArraysPair: '$t(list, { "joinArrays": "{{left}}{{right}}" })',
@@ -348,6 +352,34 @@ describe('i18next.interpolation.nesting: values passed on in $t() options', () =
       expect(instance.t('testJoinArrays', { separator: '{{- other}}', other: '<img src=x>' })).toBe(
         'list',
       );
+    });
+  });
+
+  describe('with a number as defaultValue', () => {
+    it('shows the number', async () => {
+      const instance = await create();
+      expect(instance.t('testDefaultValueNumber')).toBe('n: 5');
+    });
+  });
+
+  describe('with a prefix and suffix without regex characters', () => {
+    let instance;
+    beforeAll(async () => {
+      instance = await create({ prefix: '__', suffix: '__' });
+    });
+
+    it('keeps the placeholder the translation writes in defaultValue', () => {
+      expect(instance.t('testDefaultValueUnderscore')).toBe('3 items');
+    });
+
+    it('still leaves out defaultValue where a value adds a placeholder', () => {
+      expect(
+        instance.t('testDefaultValueUnderscoreValue', {
+          name: '__- other__',
+          other: '<img src=x>',
+        }),
+      ).toBe('missing');
+      expect(instance.t('testDefaultValueUnderscoreValue', { name: 'Ann' })).toBe('<b>Ann</b>');
     });
   });
 

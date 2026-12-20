@@ -403,9 +403,6 @@ class Interpolator {
         return `${key}${sep}${optionsString}`;
       }
 
-      // assert we do not get a endless loop on interpolating defaultValue again and again
-      if (clonedOptions.defaultValue && clonedOptions.defaultValue.includes(this.prefix))
-        delete clonedOptions.defaultValue;
       return key;
     };
 
