@@ -1,3 +1,7 @@
+## Unreleased
+
+- perf: a placeholder whose formatter options are not closed (`{{x, join(` followed by many format separators) is split in one pass: since 27.2.12 every separator rescanned the format, so a 64 KB key or translation took about 4 seconds. The formats are split as before. Thanks @g4lb ([#2497](https://github.com/i18next/i18next/pull/2497))
+
 ## 27.2.16
 
 - security: a value in the `defaultValue` (also its plural forms) or `joinArrays` of `$t()` options no longer adds a placeholder or a nesting there. The nested `t()` reads these options as text, so with `$t(list, { "joinArrays": "{{sep}}" })` a `sep` of `{{- other}}` wrote the value of `other` unescaped although escaping was on, and a `$t(key)` in a value, also one next to the translation's own text (`"${{amount}}"` with an `amount` of `t(key)`), nested that key. With `skipOnVariables` (the default) such an option is now left out of the nested call, which then shows the key; the placeholders and nestings the translation writes there, and what a `missingInterpolationHandler` writes back, stay. Reproduced back to 21.10.0. Thanks @juckchang ([GHSA-5xg9-f724-hv46](https://github.com/i18next/i18next/security/advisories/GHSA-5xg9-f724-hv46))
