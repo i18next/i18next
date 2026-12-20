@@ -34,6 +34,21 @@ const escapeNestingOptionsValue = (value) =>
     (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`,
   );
 
+// How often a placeholder or a nesting can start in a text, or in the texts of an object.
+const countStarts = (value, marks) => {
+  if (isString(value)) {
+    let n = 0;
+    marks.forEach((m) => {
+      for (let i = value.indexOf(m); i !== -1; i = value.indexOf(m, i + 1)) n += 1;
+    });
+    return n;
+  }
+  if (value && typeof value === 'object') {
+    return Object.values(value).reduce((n, v) => n + countStarts(v, marks), 0);
+  }
+  return 0;
+};
+
 class Interpolator {
   constructor(options = {}, logger = baseLogger) {
     this.logger = logger.create('interpolator');
@@ -256,11 +271,13 @@ class Interpolator {
         value = handleFormat(matchedVar);
         // a formatter or handler that calls t() resets the shared regexps: scan on after this match
         todo.regex.lastIndex = matchEnd;
+        let fromHandler = false;
         if (value === undefined) {
           if (typeof missingInterpolationHandler === 'function') {
             const temp = missingInterpolationHandler(str, match, options);
             todo.regex.lastIndex = matchEnd;
             value = isString(temp) ? temp : '';
+            fromHandler = true;
           } else if (
             options &&
             Object.prototype.hasOwnProperty.call(
@@ -289,7 +306,8 @@ class Interpolator {
           value = makeString(value);
         }
         // makeString: with useRawValueToEscape, `{{- var}}` and escapeValue: false pass the raw value.
-        const safeValue = makeString(todo.safeValue(value));
+        // nest() learns whether the text came from missingInterpolationHandler instead of a value.
+        const safeValue = makeString(todo.safeValue(value, fromHandler));
         // Sliced in at match.index: String.replace may hit a copy inside an earlier value.
         str = str.slice(0, match.index) + safeValue + str.slice(match.index + match[0].length);
         if (skipOnVariables) {
@@ -346,14 +364,36 @@ class Interpolator {
 
       try {
         const parsed = parse(escapeNestingOptionsValue);
-        // the nested t() does not interpolate these again: their values are escaped here
-        const verbatim = this.escapeValue
-          ? Object.keys(parsed).filter((k) => k.startsWith('defaultValue') || k === 'joinArrays')
-          : [];
+        // the nested t() reads these as text, not as values: their values are escaped here
+        const verbatim = Object.keys(parsed).filter(
+          (k) => k.startsWith('defaultValue') || k === 'joinArrays',
+        );
         if (verbatim.length) {
-          const escaped = parse((val) => escapeNestingOptionsValue(this.escape(val)));
+          const fill = this.escapeValue
+            ? (val) => escapeNestingOptionsValue(this.escape(val))
+            : escapeNestingOptionsValue;
+          const escaped = this.escapeValue ? parse(fill) : parsed;
+          // With skipOnVariables a value adds no placeholder or nesting to them, alone or with the
+          // text next to it: an option where it does is left out. Compared with the options where
+          // each value is a digit that is in no mark (and an unquoted value stays a number); what a
+          // missingInterpolationHandler writes stays as it is.
+          const skipOnVariables =
+            options.interpolation?.skipOnVariables ?? this.options.interpolation.skipOnVariables;
+          const marks = [this.prefixText, this.nestingPrefixText];
+          const digit = ['1', '2', '3'].find((d) => !marks.some((m) => m.includes(d)));
+          const literal =
+            skipOnVariables &&
+            verbatim.some((k) => countStarts(escaped[k], marks) > 0) &&
+            parse((val, fromHandler) => (fromHandler ? fill(val) : digit));
           verbatim.forEach((k) => {
-            parsed[k] = escaped[k];
+            if (literal && countStarts(escaped[k], marks) > countStarts(literal[k], marks)) {
+              this.logger.warn(
+                `a value in the nesting options of ${key} adds a placeholder or a nesting to ${k}, which is left out`,
+              );
+              delete parsed[k];
+            } else {
+              parsed[k] = escaped[k];
+            }
           });
         }
 

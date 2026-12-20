@@ -204,8 +204,20 @@ describe('i18next.interpolation.nesting: values passed on in $t() options', () =
         item_other: '{{count}} items for {{name}}',
         testCount: '$t(item, { "count": {{count}}, "name": "{{name}}" })',
         testDefaultValue: '$t(missing, { "defaultValue": "<b>{{name}}</b>" })',
+        testDefaultValuePlural:
+          '$t(missing, { "count": 2, "defaultValue_other": "<b>{{name}}</b>" })',
+        // a price: the "$" before the value is text of the translation, no template literal
+        // eslint-disable-next-line no-template-curly-in-string
+        testDefaultValuePrice: '$t(missing, { "defaultValue": "${{amount}}" })',
+        testDefaultValueOwnVariable: '$t(missing, { "n": 3, "defaultValue": "{{n}} items" })',
         list: ['a', 'b'],
         testJoinArrays: '$t(list, { "joinArrays": "{{separator}}" })',
+        testJoinArraysPair: '$t(list, { "joinArrays": "{{left}}{{right}}" })',
+        testJoinArraysNesting: '$t(list, { "joinArrays": " $t(and) " })',
+        // a placeholder in a prefix and suffix that contain a digit: [0separator0]
+        testJoinArraysDigit: '$t(list, { "joinArrays": "[[0separator0]" })',
+        and: 'and',
+        markup: '<i>{{- other}}</i>',
         // the formatter returns the whole $t() argument (react-i18next#1952)
         testFormatter: 'Size: $t({{value, bytes}})',
         testFormatterUnescaped: 'Size: $t({{- value, bytes}})',
@@ -215,9 +227,9 @@ describe('i18next.interpolation.nesting: values passed on in $t() options', () =
     },
   };
 
-  const create = async (interpolation) => {
+  const create = async (interpolation, options) => {
     const instance = i18next.createInstance();
-    await instance.init({ lng: 'en', resources, interpolation });
+    await instance.init({ lng: 'en', resources, interpolation, ...options });
     instance.services.formatter.add('bytes', (value) => `byte, { "count": ${value} }`);
     return instance;
   };
@@ -253,9 +265,28 @@ describe('i18next.interpolation.nesting: values passed on in $t() options', () =
       expect(instance.t('testUnescaped', { name: 'Tom & Jerry' })).toBe('Say Hi Tom &amp; Jerry');
     });
 
-    it('escapes a value once in defaultValue and joinArrays, which are not interpolated again', () => {
+    it('escapes a value once in defaultValue and joinArrays', () => {
       expect(instance.t('testDefaultValue', { name: '<i>' })).toBe('<b>&lt;i&gt;</b>');
       expect(instance.t('testJoinArrays', { separator: '<br>' })).toBe('a&lt;br&gt;b');
+    });
+
+    it('leaves out defaultValue or joinArrays where a value adds a placeholder or a nesting, which the nested t() would resolve', () => {
+      const other = '<img src=x>';
+      expect(instance.t('testJoinArrays', { separator: '{{- other}}', other })).toBe('list');
+      expect(instance.t('testJoinArrays', { separator: '$t(markup)', other })).toBe('list');
+      expect(instance.t('testJoinArraysPair', { left: '{', right: '{- other}}', other })).toBe(
+        'list',
+      );
+      expect(instance.t('testDefaultValue', { name: '{{- other}}', other })).toBe('missing');
+      expect(instance.t('testDefaultValuePlural', { name: '$t(markup)', other })).toBe('missing');
+      expect(instance.t('testDefaultValuePrice', { amount: 't(markup)', other })).toBe('missing');
+    });
+
+    it('keeps the placeholders and nestings the translation writes there', () => {
+      expect(instance.t('testJoinArraysNesting')).toBe('a and b');
+      expect(instance.t('testJoinArraysPair', { left: ' ', right: '/ ' })).toBe('a / b');
+      expect(instance.t('testDefaultValuePrice', { amount: 5 })).toBe('$5');
+      expect(instance.t('testDefaultValueOwnVariable')).toBe('3 items');
     });
 
     it('parses $t() options a formatter returns only with {{- }}', () => {
@@ -279,6 +310,11 @@ describe('i18next.interpolation.nesting: values passed on in $t() options', () =
       expect(instance.t('testDefaultValue', { name: '<i>' })).toBe('<b><i></b>');
       expect(instance.t('testJoinArrays', { separator: '<br>' })).toBe('a<br>b');
     });
+
+    it('leaves out defaultValue or joinArrays where a value adds a placeholder or a nesting', () => {
+      expect(instance.t('testJoinArrays', { separator: '{{other}}', other: 'X' })).toBe('list');
+      expect(instance.t('testDefaultValue', { name: '$t(and)' })).toBe('missing');
+    });
   });
 
   describe('with skipOnVariables: false', () => {
@@ -290,6 +326,42 @@ describe('i18next.interpolation.nesting: values passed on in $t() options', () =
     it('escapes a value once and interpolates the placeholders in it', () => {
       expect(instance.t('test', { name: 'Tom & Jerry' })).toBe('Say Hi Tom &amp; Jerry');
       expect(instance.t('test', { name: '{{other}}', other: 'X & Y' })).toBe('Say Hi X &amp; Y');
+    });
+
+    it('also interpolates a placeholder in a value in defaultValue', () => {
+      expect(instance.t('testDefaultValue', { name: '{{other}}', other: 'X' })).toBe('<b>X</b>');
+    });
+  });
+
+  describe('with a missingInterpolationHandler that keeps the placeholder', () => {
+    let instance;
+    beforeAll(async () => {
+      instance = await create(undefined, { missingInterpolationHandler: (str, match) => match[0] });
+    });
+
+    it('keeps an option where the handler writes a placeholder back', () => {
+      expect(instance.t('testDefaultValueOwnVariable')).toBe('3 items');
+      expect(instance.t('testJoinArrays')).toBe('a{{separator}}b');
+    });
+
+    it('still leaves out an option where a value adds a placeholder', () => {
+      expect(instance.t('testJoinArrays', { separator: '{{- other}}', other: '<img src=x>' })).toBe(
+        'list',
+      );
+    });
+  });
+
+  describe('with a prefix and suffix that contain a digit', () => {
+    let instance;
+    beforeAll(async () => {
+      instance = await create({ prefix: '[0', suffix: '0]' });
+    });
+
+    it('leaves out joinArrays where a value adds a placeholder with the text next to it', () => {
+      expect(
+        instance.t('testJoinArraysDigit', { separator: '0- other0]', other: '<img src=x>' }),
+      ).toBe('list');
+      expect(instance.t('testJoinArraysDigit', { separator: '/' })).toBe('a[/b');
     });
   });
 });
