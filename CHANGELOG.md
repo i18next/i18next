@@ -1,6 +1,7 @@
 ## 27.2.16
 
 - security: a value in the `defaultValue` (also its plural forms) or `joinArrays` of `$t()` options no longer adds a placeholder or a nesting there. The nested `t()` reads these options as text, so with `$t(list, { "joinArrays": "{{sep}}" })` a `sep` of `{{- other}}` wrote the value of `other` unescaped although escaping was on, and a `$t(key)` in a value, also one next to the translation's own text (`"${{amount}}"` with an `amount` of `t(key)`), nested that key. With `skipOnVariables` (the default) such an option is now left out of the nested call, which then shows the key; the placeholders and nestings the translation writes there, and what a `missingInterpolationHandler` writes back, stay. Reproduced back to 21.10.0. Thanks @juckchang ([GHSA-5xg9-f724-hv46](https://github.com/i18next/i18next/security/advisories/GHSA-5xg9-f724-hv46))
+- fix: a number as `defaultValue` in `$t()` options no longer throws (`$t(missing, { "defaultValue": 5 })`), and with a prefix and suffix without regex characters (`__n__`) the placeholders the translation writes in `defaultValue` are kept, as they are with `{{ }}`
 
 ## 27.2.15
 
