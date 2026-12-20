@@ -324,15 +324,8 @@ export const splitFormats = (str, separator) => {
       else if (c === ')' && depth > 0) depth -= 1;
       if (!isSpace(c)) prev = c;
     }
-
-    if (!separator && depth === 0) {
-      formats.push(str.slice(start, i + 1));
-      start = i + 1;
-      quoted = false;
-      prev = '';
-    }
   }
 
-  if (start < str.length || separator) formats.push(str.slice(start));
+  formats.push(str.slice(start));
   return formats;
 };

@@ -375,5 +375,15 @@ describe('i18next.translation.formatting', () => {
         }),
       ).to.eql("ABCX DON'T");
     });
+
+    it('does not rescan every accumulated separator through public t()', () => {
+      for (const control of [false, true]) {
+        const format = control ? 'join()' : 'join(';
+        const key = `{{x, ${format}${','.repeat(32000)}}}`;
+        const start = Date.now();
+        expect(instance.t(key, { x: 'X' })).toBe('X');
+        expect(Date.now() - start).toBeLessThan(500);
+      }
+    });
   });
 });

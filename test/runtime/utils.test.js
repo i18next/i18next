@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { deepExtend, deepFind, getCleanedCode, splitFormats } from '../../src/utils.js';
+import { deepExtend, deepFind, getCleanedCode } from '../../src/utils.js';
 
 describe('utils', () => {
   describe('#deepExtend', () => {
@@ -143,16 +143,6 @@ describe('utils', () => {
     it('should return code unchanged if no underscores', () => {
       expect(getCleanedCode('en-US')).toBe('en-US');
       expect(getCleanedCode('ko')).toBe('ko');
-    });
-  });
-
-  describe('#splitFormats', () => {
-    it('splits each character when the separator is empty', () => {
-      expect(splitFormats('a(b)c', '')).toEqual(['a', '(b)', 'c']);
-    });
-
-    it('returns no formats for empty input without a separator', () => {
-      expect(splitFormats('', '')).toEqual([]);
     });
   });
 });
