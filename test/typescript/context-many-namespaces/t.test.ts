@@ -1,5 +1,5 @@
 import { describe, it, expectTypeOf, assertType } from 'vitest';
-import type { TFunction } from 'i18next';
+import type { FilterKeysByContext, TFunction } from 'i18next';
 
 type Digit = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
 type Status = 'active' | 'inactive';
@@ -38,6 +38,24 @@ describe('context with several large namespaces', () => {
 
   it('takes the ordinal plural forms of a context', () => {
     assertType<string>(t('group42.place', { context: 'first', ordinal: true, count: 1 }));
+  });
+
+  it('keeps every matching prefix when contexts share a suffix', () => {
+    type Keys = 'rank_first_ordinal_one' | 'score_first_ordinal' | 'name_first_other';
+    expectTypeOf<FilterKeysByContext<Keys, 'first_ordinal'>>().toEqualTypeOf<'rank' | 'score'>();
+    expectTypeOf<FilterKeysByContext<Keys, 'ordinal'>>().toEqualTypeOf<
+      'rank_first' | 'score_first'
+    >();
+    expectTypeOf<FilterKeysByContext<Keys, 'first' | 'other'>>().toEqualTypeOf<
+      'name' | 'name_first'
+    >();
+    expectTypeOf<FilterKeysByContext<Keys, 'missing'>>().toBeNever();
+  });
+
+  it('handles many separators in a key', () => {
+    type Part = 'a_a_a_a_a_a_a_a_a_a_';
+    type Prefix = `${Part}${Part}${Part}${Part}${Part}status`;
+    expectTypeOf<FilterKeysByContext<`${Prefix}_active`, 'active'>>().toEqualTypeOf<Prefix>();
   });
 
   it('checks a key of the fallback namespace', () => {
