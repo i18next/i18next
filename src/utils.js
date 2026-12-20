@@ -286,14 +286,27 @@ export const getCleanedCode = (code) => code?.replace(/_/g, '-');
 
 const isSpace = (c) => c === ' ' || c === '\t' || c === '\n' || c === '\r';
 
-// The parentheses of a format's options, without those in a quoted option value: a quote opens a value right
-// after `(`, `:` or `;` and closes before `)` or `;`, so `text: '('` is one value and the apostrophe of
-// `text: don't` is no quote.
-const hasUnclosedParen = (str) => {
+// Formats split at the format separator, keeping a separator inside the parentheses of a format's options:
+// `join(separator: ', '), uppercase` gives `join(separator: ', ')` and ` uppercase`.
+// A quote opens a value right after `(`, `:` or `;` and closes before `)` or `;`, so `text: '('` is one
+// value and the apostrophe of `text: don't` is no quote.
+export const splitFormats = (str, separator) => {
+  const formats = [];
   let depth = 0;
   let quoted = false;
   let prev = ''; // the last character before i that is not a space, outside a quoted value
+  let start = 0;
+
   for (let i = 0; i < str.length; i += 1) {
+    if (separator && depth === 0 && str.startsWith(separator, i)) {
+      formats.push(str.slice(start, i));
+      i += separator.length - 1;
+      start = i + 1;
+      quoted = false;
+      prev = '';
+      continue;
+    }
+
     const c = str[i];
     if (quoted) {
       if (c === "'") {
@@ -312,21 +325,7 @@ const hasUnclosedParen = (str) => {
       if (!isSpace(c)) prev = c;
     }
   }
-  return depth > 0;
-};
 
-// Formats split at the format separator, keeping a separator inside the parentheses of a format's options:
-// `join(separator: ', '), uppercase` gives `join(separator: ', ')` and ` uppercase`.
-export const splitFormats = (str, separator) => {
-  const raw = str.split(separator);
-  const formats = [];
-  for (let i = 0; i < raw.length; i += 1) {
-    let f = raw[i];
-    while (hasUnclosedParen(f) && i + 1 < raw.length) {
-      i += 1;
-      f = `${f}${separator}${raw[i]}`;
-    }
-    formats.push(f);
-  }
+  formats.push(str.slice(start));
   return formats;
 };
