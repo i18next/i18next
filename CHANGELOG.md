@@ -1,3 +1,7 @@
+## Unreleased
+
+- security: a value in the `defaultValue` (also its plural forms) or `joinArrays` of `$t()` options no longer adds a placeholder or a nesting there. The nested `t()` reads these options as text, so with `$t(list, { "joinArrays": "{{sep}}" })` a `sep` of `{{- other}}` wrote the value of `other` unescaped although escaping was on, and a `$t(key)` in a value, also one next to the translation's own text (`"${{amount}}"` with an `amount` of `t(key)`), nested that key. With `skipOnVariables` (the default) such an option is now left out of the nested call, which then shows the key; the placeholders and nestings the translation writes there, and what a `missingInterpolationHandler` writes back, stay. Reproduced back to 21.10.0. Thanks @juckchang ([GHSA-5xg9-f724-hv46](https://github.com/i18next/i18next/security/advisories/GHSA-5xg9-f724-hv46))
+
 ## 27.2.15
 
 - fix(types): a per-call `keyPrefix` on the `t` of `getFixedT` / `useTranslation` types a single selector (an array of selectors still gets the bound prefix), and `keyPrefix: ''` (no prefix) type-checks with a selector and with a string key: `t($ => $.close, { keyPrefix: '' })` no longer fails to compile. The selector is checked against the per-call prefix, so a key that is missing under it (or under one member of a union of prefixes) is a type error, as it is missing at runtime. Under `enableSelector: 'strict'`, which types no string prefix, only `''` is typed per call. Thanks @OahMada ([react-i18next#1955](https://github.com/i18next/react-i18next/issues/1955))
