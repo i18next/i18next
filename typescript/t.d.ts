@@ -209,27 +209,8 @@ export type ParseKeysByFallbackNs<Keys extends $Dictionary> = _FallbackNamespace
     ? Keys[UnionFallbackNs]
     : Keys[_FallbackNamespace & string];
 
-// Keep the separator's tail so overlapping separators work too ("a___b" with "__").
-type _SeparatorTail = _ContextSeparator extends `${string}${infer Rest}` ? Rest : '';
-
-type _ContextSuffixes<
-  Key,
-  Acc extends string = never,
-> = Key extends `${string}${_ContextSeparator}${infer Suffix}`
-  ? _ContextSuffixes<`${_SeparatorTail}${Suffix}`, Acc | Suffix>
-  : Acc;
-
-// Only strip the last plural suffix. "first_ordinal" can itself be a context.
-type _WithOrWithoutCount<S> = S extends `${infer Context}${_PluralSeparator}${PluralSuffix}`
-  ? Context | S
-  : S;
-
-// Build once per key union. A context can contain the separator, so index every suffix.
-type _KeysByContext<Keys extends string> = {
-  [Key in Keys as _WithOrWithoutCount<_ContextSuffixes<Key>>]: Key;
-};
-
-// Distribute over Context before Keys. A constraint alone costs more instantiations on large unions.
+// Keep Context distributive here too. A constraint alone instantiates the
+// matcher over large key unions even on calls without a context.
 type _MatchKeysByContext<Keys, Context> = Context extends string
   ? Keys extends
       | `${infer Prefix}${_ContextSeparator}${Context}${_PluralSeparator}${PluralSuffix}`
@@ -238,10 +219,16 @@ type _MatchKeysByContext<Keys, Context> = Context extends string
     : never
   : never;
 
+// A literal context must occur after the separator somewhere in the key.
+// This cheap test skips prefix inference and the six plural patterns for
+// unrelated keys. Only the exact matcher decides which prefixes are valid.
 type _FilterKeysByContext<Keys, Context> = Context extends string
-  ? Context extends keyof _KeysByContext<Keys & string>
-    ? _MatchKeysByContext<_KeysByContext<Keys & string>[Context], Context>
-    : _MatchKeysByContext<Keys, Context>
+  ? _MatchKeysByContext<
+      _IsLiteral<Context> extends true
+        ? Extract<Keys, `${string}${_ContextSeparator}${Context}${string}`>
+        : Keys,
+      Context
+    >
   : Keys;
 
 export type FilterKeysByContext<Keys, Context> = _NoStrictNullChecks extends true // see ParseKeysByKeyPrefix

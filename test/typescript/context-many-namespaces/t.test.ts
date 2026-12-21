@@ -4,6 +4,7 @@ import type { FilterKeysByContext, TFunction } from 'i18next';
 type Digit = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
 type Status = 'active' | 'inactive';
 declare const status: Status;
+declare const anyContext: any;
 declare const wrongStatus: Status | 'archived';
 
 // https://github.com/i18next/i18next/issues/2482
@@ -50,6 +51,33 @@ describe('context with several large namespaces', () => {
       'name' | 'name_first'
     >();
     expectTypeOf<FilterKeysByContext<Keys, 'missing'>>().toBeNever();
+  });
+
+  it('does not turn a partial context match into a valid key', () => {
+    type Keys = 'name_active' | 'item_active_now' | 'place_active_one' | 'other_actively';
+    expectTypeOf<FilterKeysByContext<Keys, 'active'>>().toEqualTypeOf<'name' | 'place'>();
+    expectTypeOf<FilterKeysByContext<Keys, 'active_now'>>().toEqualTypeOf<'item'>();
+    expectTypeOf<FilterKeysByContext<Keys, `act${string}`>>().toEqualTypeOf<
+      'name' | 'item' | 'place' | 'other'
+    >();
+  });
+
+  it('still checks the key with an any context', () => {
+    type Keys = 'plain' | 'item_active' | 'item_inactive';
+    expectTypeOf<FilterKeysByContext<Keys, any>>().toEqualTypeOf<Keys | 'item'>();
+    assertType(t('group42.status', { context: anyContext }));
+    // @ts-expect-error a context of type any does not make a missing key valid
+    assertType(t('missingKey', { context: anyContext }));
+  });
+
+  it('keeps the original matcher for broad and optional contexts', () => {
+    type Keys = 'plain' | 'item_on' | 'item_off' | 'total_on_one';
+    expectTypeOf<FilterKeysByContext<Keys, string>>().toEqualTypeOf<'item' | 'total'>();
+    expectTypeOf<FilterKeysByContext<Keys, 'on' | undefined>>().toEqualTypeOf<
+      Keys | 'item' | 'total'
+    >();
+    expectTypeOf<FilterKeysByContext<Keys, never>>().toBeNever();
+    expectTypeOf<FilterKeysByContext<`${string}_on`, 'on'>>().toEqualTypeOf<string>();
   });
 
   it('handles many separators in a key', () => {
