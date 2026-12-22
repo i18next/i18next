@@ -209,12 +209,26 @@ export type ParseKeysByFallbackNs<Keys extends $Dictionary> = _FallbackNamespace
     ? Keys[UnionFallbackNs]
     : Keys[_FallbackNamespace & string];
 
-type _FilterKeysByContext<Keys, Context> = Context extends string
+// Keep Context distributive here too. A constraint alone instantiates the
+// matcher over large key unions even on calls without a context.
+type _MatchKeysByContext<Keys, Context> = Context extends string
   ? Keys extends
       | `${infer Prefix}${_ContextSeparator}${Context}${_PluralSeparator}${PluralSuffix}`
       | `${infer Prefix}${_ContextSeparator}${Context}`
     ? Prefix
     : never
+  : never;
+
+// A literal context must occur after the separator somewhere in the key.
+// This cheap test skips prefix inference and the six plural patterns for
+// unrelated keys. Only the exact matcher decides which prefixes are valid.
+type _FilterKeysByContext<Keys, Context> = Context extends string
+  ? _MatchKeysByContext<
+      _IsLiteral<Context> extends true
+        ? Extract<Keys, `${string}${_ContextSeparator}${Context}${string}`>
+        : Keys,
+      Context
+    >
   : Keys;
 
 export type FilterKeysByContext<Keys, Context> = _NoStrictNullChecks extends true // see ParseKeysByKeyPrefix
