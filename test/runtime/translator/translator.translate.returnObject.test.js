@@ -1,4 +1,4 @@
-import { describe, it, expect, vitest, beforeAll } from 'vitest';
+import { describe, it, expect, vitest, beforeAll, beforeEach } from 'vitest';
 import Translator from '../../../src/Translator';
 import ResourceStore from '../../../src/ResourceStore.js';
 import LanguageUtils from '../../../src/LanguageUtils';
@@ -94,6 +94,110 @@ describe('Translator', () => {
       it(`correctly translates for ${JSON.stringify(test.args)} args`, () => {
         expect(t.translate.apply(t, test.args)).toEqual(test.expected);
       });
+    });
+  });
+
+  describe('translate() with the namespace separator in the keys of a returned object', () => {
+    const missingKeyHandler = vitest.fn();
+
+    /** @returns {Translator} */
+    const createTranslator = (options) => {
+      const rs = new ResourceStore({
+        en: {
+          common: {
+            hours: { '9:00': 'Open', '18:00': 'Closed at {{time}}' },
+            nested: { 'a:b': { 'c:d': 'value', list: ['one', { 'e:f': 'two' }] } },
+            array: [{ '9:00': 'Open' }, 'three'],
+            nesting: { 'a:b': '$t(special:hello)' },
+            customSeparator: { 'a::b': '$t(special::hello)', 'c:d': 'value' },
+          },
+          special: { hello: 'special hello', hours: { '9:00': 'Special' } },
+        },
+      });
+      const lu = new LanguageUtils({ fallbackLng: 'en' });
+      const t = new Translator(
+        {
+          resourceStore: rs,
+          languageUtils: lu,
+          pluralResolver: new PluralResolver(lu, { prepend: '_' }),
+          interpolator: new Interpolator(),
+        },
+        {
+          keySeparator: '.',
+          contextSeparator: '_',
+          returnObjects: true,
+          ns: ['common', 'special'],
+          defaultNS: 'common',
+          interpolation: {},
+          ...options,
+        },
+      );
+      t.changeLanguage('en');
+      return t;
+    };
+
+    beforeEach(() => {
+      missingKeyHandler.mockClear();
+    });
+
+    [
+      {
+        name: 'keeps the keys',
+        args: ['hours', { time: '18:00' }],
+        expected: { '9:00': 'Open', '18:00': 'Closed at 18:00' },
+      },
+      {
+        name: 'uses the namespace of the called key',
+        args: ['special:hours'],
+        expected: { '9:00': 'Special' },
+      },
+      {
+        name: 'keeps the keys of nested objects and arrays',
+        args: ['nested'],
+        expected: { 'a:b': { 'c:d': 'value', list: ['one', { 'e:f': 'two' }] } },
+      },
+      {
+        name: 'keeps the keys of objects in an array',
+        args: ['array'],
+        expected: [{ '9:00': 'Open' }, 'three'],
+      },
+      {
+        name: 'resolves $t(ns:key) in a child value',
+        args: ['nesting'],
+        expected: { 'a:b': 'special hello' },
+      },
+      {
+        name: 'works with a custom nsSeparator',
+        options: { nsSeparator: '::' },
+        args: ['common::customSeparator'],
+        expected: { 'a::b': 'special hello', 'c:d': 'value' },
+      },
+      {
+        name: 'works with a per-call nsSeparator',
+        args: ['common::customSeparator', { nsSeparator: '::' }],
+        expected: { 'a::b': 'special hello', 'c:d': 'value' },
+      },
+      {
+        name: 'keeps the keys of an object as defaultValue',
+        args: ['missing', { defaultValue: { '9:00': 'Open', 'a:b': { 'c:d': ['value'] } } }],
+        expected: { '9:00': 'Open', 'a:b': { 'c:d': ['value'] } },
+      },
+    ].forEach(({ name, options, args, expected }) => {
+      it(name, () => {
+        expect(createTranslator(options).translate(...args)).toEqual(expected);
+      });
+    });
+
+    it('reports the whole key and the namespace to saveMissing', () => {
+      const t = createTranslator({ saveMissing: true, missingKeyHandler });
+      t.translate('special:missing', {
+        defaultValue: { '9:00': 'Open', 'a:b': { 'c:d': 'value' } },
+      });
+
+      expect(missingKeyHandler.mock.calls.map((args) => args.slice(0, 4))).toEqual([
+        [['en'], 'special', 'missing.9:00', 'Open'],
+        [['en'], 'special', 'missing.a:b.c:d', 'value'],
+      ]);
     });
   });
 
