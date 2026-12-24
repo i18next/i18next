@@ -126,9 +126,19 @@ export interface BackendModule<Options = object> extends Module {
   init(services: Services, backendOptions: Options, i18nextOptions: InitOptions): void;
   /**
    * Load a namespace. With `callbackApi: false`, implement it as `read(language, namespace)`
-   * returning the data or a promise of it (the `void` return type accepts both forms).
+   * returning the data or a promise of it; with `callbackApi: true` the return value is ignored.
    */
-  read(language: string, namespace: string, callback: ReadCallback): void;
+  read(
+    language: string,
+    namespace: string,
+    callback: ReadCallback,
+  ):
+    | void
+    | ResourceKey
+    | boolean
+    | null
+    | undefined
+    | Promise<ResourceKey | boolean | null | undefined>;
   /**
    * Save the missing translation. Called as `create(languages, namespace, key, fallbackValue, callback, options)`
    * with `callbackApi: true`, as `create(languages, namespace, key, fallbackValue, options)` returning a promise
@@ -142,7 +152,8 @@ export interface BackendModule<Options = object> extends Module {
     // `any`, not a union of both shapes, so implementations typed either way keep compiling
     callbackOrOptions?: any,
     options?: any,
-  ): void;
+    // a promise or any value
+  ): unknown;
   /**
    * Load multiple languages and namespaces. For backends supporting multiple resources loading.
    * With `callbackApi: false`, implement it as `readMulti(languages, namespaces)` returning the data or a promise of it.
@@ -151,7 +162,8 @@ export interface BackendModule<Options = object> extends Module {
     languages: readonly string[],
     namespaces: readonly string[],
     callback: MultiReadCallback,
-  ): void;
+    // `void` in the promise: an async `readMulti` that answers through the callback
+  ): void | Resource | null | undefined | Promise<Resource | null | undefined | void>;
   /** Store the translation. For backends acting as cache layer */
   save?(language: string, namespace: string, data: ResourceLanguage): void;
 }
