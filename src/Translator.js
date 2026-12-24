@@ -6,6 +6,9 @@ import keysFromSelector from './selector.js';
 // 0n too: a BigInt count looks up the _zero form as 0 does
 const isZeroCount = (count) => count === 0 || (typeof count === 'bigint' && !count);
 
+// passed to translate() for the children of an object; private, as t() forwards all of its arguments
+const CHILD = {};
+
 const shouldHandleAsObject = (res) =>
   !isString(res) && typeof res !== 'boolean' && typeof res !== 'number';
 
@@ -103,7 +106,7 @@ class Translator extends EventEmitter {
     };
   }
 
-  translate(keys, o, lastKey) {
+  translate(keys, o, lastKey, isChild) {
     let opt = typeof o === 'object' ? { ...o } : o;
     if (typeof opt !== 'object' && this.options.overloadTranslationOptionHandler) {
       opt = this.options.overloadTranslationOptionHandler(arguments);
@@ -127,7 +130,9 @@ class Translator extends EventEmitter {
       opt.keySeparator !== undefined ? opt.keySeparator : this.options.keySeparator;
 
     // get namespace(s)
-    const { key, namespaces } = this.extractFromKey(keys[keys.length - 1], opt);
+    // the key of an object's child has no namespace: a separator in it ('9:00') is part of the key
+    const lookupOpt = isChild === CHILD ? { ...opt, nsSeparator: false } : opt;
+    const { key, namespaces } = this.extractFromKey(keys[keys.length - 1], lookupOpt);
     const namespace = namespaces[namespaces.length - 1];
 
     let nsSeparator = opt.nsSeparator !== undefined ? opt.nsSeparator : this.options.nsSeparator;
@@ -166,7 +171,7 @@ class Translator extends EventEmitter {
     }
 
     // resolve from store
-    const resolved = this.resolve(keys, opt);
+    const resolved = this.resolve(keys, lookupOpt);
     let res = resolved?.res;
     const resUsedKey = resolved?.usedKey || key;
     const resExactUsedKey = resolved?.exactUsedKey || key;
@@ -244,18 +249,13 @@ class Translator extends EventEmitter {
         for (const m in resForObjHndl) {
           if (Object.prototype.hasOwnProperty.call(resForObjHndl, m)) {
             const deepKey = `${newKeyToUse}${keySeparator}${m}`;
+            const childOpt = { ...opt, joinArrays: false, ns: namespaces };
             if (hasDefaultValue && !res) {
-              copy[m] = this.translate(deepKey, {
-                ...opt,
-                defaultValue: shouldHandleAsObject(defaultValue) ? defaultValue[m] : undefined,
-                ...{ joinArrays: false, ns: namespaces },
-              });
-            } else {
-              copy[m] = this.translate(deepKey, {
-                ...opt,
-                ...{ joinArrays: false, ns: namespaces },
-              });
+              childOpt.defaultValue = shouldHandleAsObject(defaultValue)
+                ? defaultValue[m]
+                : undefined;
             }
+            copy[m] = this.translate(deepKey, childOpt, undefined, CHILD);
             if (copy[m] === deepKey) copy[m] = resForObjHndl[m]; // if nothing found use original value as fallback
           }
         }
@@ -304,7 +304,7 @@ class Translator extends EventEmitter {
         );
         // The second lookup only feeds a debug-only warning: skip it without debug.
         if (keySeparator && this.logger.debug) {
-          const fk = this.resolve(key, { ...opt, keySeparator: false });
+          const fk = this.resolve(key, { ...lookupOpt, keySeparator: false });
           if (fk && fk.res)
             this.logger.warn(
               'Seems the loaded translations were in flat JSON format instead of nested. Either set keySeparator: false on init or make sure your translations are published in nested format.',

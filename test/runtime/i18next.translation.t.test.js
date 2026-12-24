@@ -154,4 +154,35 @@ describe('i18next t default returns', () => {
       });
     });
   });
+
+  describe('with a namespace in the key and more than 3 arguments', () => {
+    const resources = { en: { translation: {}, other: { key: 'value {{n}}', format: '%s' } } };
+
+    it('keeps the namespace when options are the 4th argument', () => {
+      const instance = i18next.createInstance();
+      instance.init({ lng: 'en', resources });
+
+      expect(instance.t('other:key', 'default', 'description', { n: 1 })).toEqual('value 1');
+    });
+
+    it('keeps the namespace when a post-processor takes the arguments', () => {
+      const instance = i18next.createInstance();
+      instance
+        .use({
+          type: 'postProcessor',
+          name: 'sprintf',
+          process: (value, key, { sprintf }) => [value, ...sprintf].join(' '),
+        })
+        .init({
+          lng: 'en',
+          resources,
+          overloadTranslationOptionHandler: ([, ...sprintf]) => ({
+            postProcess: 'sprintf',
+            sprintf,
+          }),
+        });
+
+      expect(instance.t('other:format', 'a', 'b', 'c')).toEqual('%s a b c');
+    });
+  });
 });
