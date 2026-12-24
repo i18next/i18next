@@ -419,13 +419,17 @@ class Interpolator {
     while ((match = nestingRegexp.exec(str))) {
       let formatters = [];
 
-      clonedOptions = { ...options };
+      // the values in replace are passed on next to the options of the call (lng, ns, count, ...)
+      const { replace, ...callOptions } = options;
       clonedOptions =
-        clonedOptions.replace && !isString(clonedOptions.replace)
-          ? clonedOptions.replace
-          : clonedOptions;
+        replace && !isString(replace) ? { ...callOptions, ...replace } : { ...options };
       clonedOptions.applyPostProcessor = false; // avoid post processing on nested lookup
-      delete clonedOptions.defaultValue; // assert we do not get a endless loop on interpolating defaultValue again and again
+      clonedOptions.returnDetails = false; // the nested value is written into the text
+      // assert we do not get a endless loop on interpolating defaultValue (or a plural form of it) again and again
+      delete clonedOptions.defaultValue;
+      Object.keys(clonedOptions).forEach((k) => {
+        if (k.startsWith(`defaultValue${this.options.pluralSeparator}`)) delete clonedOptions[k];
+      });
 
       /**
        * If there is more than one parameter (contains the format separator). E.g.:

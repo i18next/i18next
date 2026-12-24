@@ -397,3 +397,72 @@ describe('i18next.interpolation.nesting: values passed on in $t() options', () =
     });
   });
 });
+
+describe('i18next.interpolation.nesting: options of the call passed on to $t()', () => {
+  let instance;
+  beforeAll(async () => {
+    instance = i18next.createInstance();
+    await instance.init({
+      lng: 'en',
+      ns: ['translation', 'mail'],
+      resources: {
+        en: {
+          translation: {
+            hello: 'Hello {{name}}, $t(bye)',
+            bye: 'bye',
+            bye_formal: 'goodbye {{name}}',
+            cart: '{{name}} has $t(item)',
+            cartOptions: '{{name}} has $t(item, { "count": {{items}} })',
+            item_one: '{{count}} item',
+            item_other: '{{count}} items',
+          },
+          mail: { hello: 'Dear {{name}}, $t(footer)', footer: 'sent to {{name}}' },
+        },
+        de: { translation: { hello: 'Hallo {{name}}, $t(bye)', bye: 'tschüss' } },
+      },
+    });
+  });
+
+  describe('with replace', () => {
+    const replace = { name: 'Ann' };
+
+    it('keeps the language, namespace, context and count', () => {
+      expect(instance.getFixedT('de')('hello', { replace })).toBe('Hallo Ann, tschüss');
+      expect(instance.getFixedT(null, 'mail')('hello', { replace })).toBe('Dear Ann, sent to Ann');
+      expect(instance.t('hello', { replace, context: 'formal' })).toBe('Hello Ann, goodbye Ann');
+      expect(instance.t('cart', { replace, count: 2 })).toBe('Ann has 2 items');
+    });
+
+    it('passes on the values in replace, also as options', () => {
+      expect(instance.t('cart', { replace: { name: 'Ann', count: 2 } })).toBe('Ann has 2 items');
+      expect(instance.t('cartOptions', { replace: { name: 'Ann', items: 1 } })).toBe(
+        'Ann has 1 item',
+      );
+    });
+
+    it('does not change the passed object', () => {
+      const values = { name: 'Ann', defaultValue: 'x' };
+      instance.t('hello', { replace: values });
+      expect(values).toEqual({ name: 'Ann', defaultValue: 'x' });
+      expect(instance.t('hello', { replace: Object.freeze(values) })).toBe('Hello Ann, bye');
+    });
+  });
+
+  it('writes the nested text, not its details, with returnDetails', () => {
+    expect(instance.t('hello', { name: 'Ann', returnDetails: true }).res).toBe('Hello Ann, bye');
+    expect(instance.t('hello', { replace: { name: 'Ann' }, returnDetails: true }).res).toBe(
+      'Hello Ann, bye',
+    );
+  });
+
+  it('does not use the plural default values of the call for a missing nested key', () => {
+    const defaults = {
+      count: 2,
+      defaultValue_one: '{{count}} box in $t(room)',
+      defaultValue_other: '{{count}} boxes in $t(room)',
+    };
+    expect(instance.t('box', defaults)).toBe('2 boxes in room');
+    // threw `RangeError: Maximum call stack size exceeded`
+    expect(instance.t('box', { ...defaults, context: 'big' })).toBe('2 boxes in room');
+  });
+});
