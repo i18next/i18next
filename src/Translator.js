@@ -6,6 +6,9 @@ import keysFromSelector from './selector.js';
 // 0n too: a BigInt count looks up the _zero form as 0 does
 const isZeroCount = (count) => count === 0 || (typeof count === 'bigint' && !count);
 
+// passed to translate() for the children of an object; private, as t() forwards all of its arguments
+const CHILD = {};
+
 const shouldHandleAsObject = (res) =>
   !isString(res) && typeof res !== 'boolean' && typeof res !== 'number';
 
@@ -128,7 +131,7 @@ class Translator extends EventEmitter {
 
     // get namespace(s)
     // the key of an object's child has no namespace: a separator in it ('9:00') is part of the key
-    const lookupOpt = isChild ? { ...opt, nsSeparator: false } : opt;
+    const lookupOpt = isChild === CHILD ? { ...opt, nsSeparator: false } : opt;
     const { key, namespaces } = this.extractFromKey(keys[keys.length - 1], lookupOpt);
     const namespace = namespaces[namespaces.length - 1];
 
@@ -252,7 +255,7 @@ class Translator extends EventEmitter {
                 ? defaultValue[m]
                 : undefined;
             }
-            copy[m] = this.translate(deepKey, childOpt, undefined, true);
+            copy[m] = this.translate(deepKey, childOpt, undefined, CHILD);
             if (copy[m] === deepKey) copy[m] = resForObjHndl[m]; // if nothing found use original value as fallback
           }
         }
