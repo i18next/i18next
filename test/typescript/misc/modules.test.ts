@@ -8,6 +8,8 @@ import i18next, {
   ThirdPartyModule,
   FormatterModule,
   LanguageDetectorAsyncModule,
+  MultiReadCallback,
+  ReadCallback,
 } from 'i18next';
 
 describe('modules', () => {
@@ -67,6 +69,143 @@ describe('modules', () => {
         .toMatchTypeOf<BackendModule>();
     });
 
+    describe('BackendModule calling conventions', () => {
+      const load = async (..._path: string[]) => ({ key: 'value' });
+
+      it('does not declare the results as `void`', () => {
+        // `@typescript-eslint/no-misused-promises` reports async implementations of a `void` method
+        expectTypeOf<ReturnType<BackendModule['read']>>().toBeUnknown();
+        expectTypeOf<ReturnType<NonNullable<BackendModule['readMulti']>>>().toBeUnknown();
+        expectTypeOf<ReturnType<NonNullable<BackendModule['create']>>>().toBeUnknown();
+      });
+
+      it('infers the parameters of a promise backend', () => {
+        assertType<BackendModule>({
+          type: 'backend',
+          callbackApi: false,
+          init() {},
+          read: async (language) => {
+            expectTypeOf(language).toEqualTypeOf<string>();
+            return load(language);
+          },
+          readMulti: async (languages, namespaces) => {
+            expectTypeOf(languages).toEqualTypeOf<readonly string[]>();
+            expectTypeOf(namespaces).toEqualTypeOf<readonly string[]>();
+            return { [languages[0]]: { [namespaces[0]]: await load() } };
+          },
+          create: async (languages, namespace, key, fallbackValue, _options) => {
+            expectTypeOf(languages).toEqualTypeOf<readonly string[]>();
+            expectTypeOf(namespace).toEqualTypeOf<string>();
+            expectTypeOf(key).toEqualTypeOf<string>();
+            expectTypeOf(fallbackValue).toEqualTypeOf<string>();
+          },
+        });
+      });
+
+      it('infers the parameters of a callback backend', () => {
+        assertType<BackendModule>({
+          type: 'backend',
+          callbackApi: true,
+          init() {},
+          read: (language, namespace, callback) => {
+            expectTypeOf(language).toEqualTypeOf<string>();
+            expectTypeOf(namespace).toEqualTypeOf<string>();
+            expectTypeOf(callback).toEqualTypeOf<ReadCallback>();
+            callback(null, {});
+          },
+          readMulti: (languages, namespaces, callback) => {
+            expectTypeOf(languages).toEqualTypeOf<readonly string[]>();
+            expectTypeOf(namespaces).toEqualTypeOf<readonly string[]>();
+            expectTypeOf(callback).toEqualTypeOf<MultiReadCallback>();
+            callback(null, {});
+          },
+        });
+      });
+
+      it('accepts plain values', () => {
+        assertType<BackendModule>({
+          type: 'backend',
+          callbackApi: false,
+          init() {},
+          read: () => ({ key: 'value' }),
+          readMulti: () => ({ en: { namespace: { key: 'value' } } }),
+          create: () => 1,
+        });
+      });
+
+      it('accepts any return value of a callback backend', () => {
+        assertType<BackendModule>({
+          type: 'backend',
+          callbackApi: true,
+          init() {},
+          read: (_language, _namespace, callback) => {
+            return setTimeout(() => callback(null, {}), 10);
+          },
+          readMulti: (_languages, _namespaces, callback) => {
+            return setTimeout(() => callback(null, {}), 10);
+          },
+        });
+
+        // async, but the data goes to the callback
+        assertType<BackendModule>({
+          type: 'backend',
+          callbackApi: true,
+          init() {},
+          read: async (language, namespace, callback) => {
+            callback(null, await load(language, namespace));
+          },
+          readMulti: async (_languages, _namespaces, callback) => {
+            callback(null, { en: { namespace: await load() } });
+          },
+        });
+      });
+
+      it('without `callbackApi`', () => {
+        assertType<BackendModule>({
+          type: 'backend',
+          init() {},
+          read: async (language, namespace) => load(language, namespace),
+        });
+      });
+
+      it('as class and as extended interface', () => {
+        class PromiseBackend implements BackendModule<{ path: string }> {
+          static type = 'backend' as const;
+
+          static callbackApi = false;
+
+          type = 'backend' as const;
+
+          init(_services: unknown, _options: { path: string }) {}
+
+          async read(language: string, namespace: string) {
+            return load(language, namespace);
+          }
+        }
+
+        class CallbackBackend implements BackendModule {
+          static type = 'backend' as const;
+
+          type = 'backend' as const;
+
+          callbackApi = true;
+
+          init() {}
+
+          read(_language: string, _namespace: string, callback: ReadCallback): void {
+            callback(null, {});
+          }
+        }
+
+        interface ExtendedBackend extends BackendModule<{ path: string }> {
+          extra: boolean;
+        }
+
+        i18next.use(PromiseBackend).use(CallbackBackend);
+        expectTypeOf<ExtendedBackend>().toExtend<BackendModule<{ path: string }>>();
+      });
+    });
+
     it('LanguageDetectorModule', () => {
       assertType<LanguageDetectorModule>({
         type: 'languageDetector',
@@ -95,6 +234,18 @@ describe('modules', () => {
         async: true,
         callbackApi: false,
         detect: () => Promise.resolve('de'),
+      });
+
+      assertType<LanguageDetectorAsyncModule>({
+        type: 'languageDetector',
+        async: true,
+        callbackApi: true,
+        detect: (callback) => {
+          expectTypeOf(callback)
+            .parameter(0)
+            .toEqualTypeOf<string | readonly string[] | undefined>();
+          callback('de');
+        },
       });
 
       expectTypeOf(i18next.use<LanguageDetectorAsyncModule>)
