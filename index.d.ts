@@ -126,19 +126,10 @@ export interface BackendModule<Options = object> extends Module {
   init(services: Services, backendOptions: Options, i18nextOptions: InitOptions): void;
   /**
    * Load a namespace. With `callbackApi: false`, implement it as `read(language, namespace)`
-   * returning the data or a promise of it; with `callbackApi: true` the return value is ignored.
+   * returning the data or a promise of it. With `callbackApi: true` the return value is ignored,
+   * so the return type is `unknown`, which accepts both forms.
    */
-  read(
-    language: string,
-    namespace: string,
-    callback: ReadCallback,
-  ):
-    | void
-    | ResourceKey
-    | boolean
-    | null
-    | undefined
-    | Promise<ResourceKey | boolean | null | undefined>;
+  read(language: string, namespace: string, callback: ReadCallback): unknown;
   /**
    * Save the missing translation. Called as `create(languages, namespace, key, fallbackValue, callback, options)`
    * with `callbackApi: true`, as `create(languages, namespace, key, fallbackValue, options)` returning a promise
@@ -152,7 +143,6 @@ export interface BackendModule<Options = object> extends Module {
     // `any`, not a union of both shapes, so implementations typed either way keep compiling
     callbackOrOptions?: any,
     options?: any,
-    // a promise or any value
   ): unknown;
   /**
    * Load multiple languages and namespaces. For backends supporting multiple resources loading.
@@ -162,8 +152,7 @@ export interface BackendModule<Options = object> extends Module {
     languages: readonly string[],
     namespaces: readonly string[],
     callback: MultiReadCallback,
-    // `void` in the promise: an async `readMulti` that answers through the callback
-  ): void | Resource | null | undefined | Promise<Resource | null | undefined | void>;
+  ): unknown;
   /** Store the translation. For backends acting as cache layer */
   save?(language: string, namespace: string, data: ResourceLanguage): void;
 }

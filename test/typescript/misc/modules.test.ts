@@ -10,8 +10,6 @@ import i18next, {
   LanguageDetectorAsyncModule,
   MultiReadCallback,
   ReadCallback,
-  Resource,
-  ResourceKey,
 } from 'i18next';
 
 describe('modules', () => {
@@ -74,14 +72,10 @@ describe('modules', () => {
     describe('BackendModule calling conventions', () => {
       const load = async (..._path: string[]) => ({ key: 'value' });
 
-      it('declares the promise results', () => {
-        // not `void`: `@typescript-eslint/no-misused-promises` reports async implementations of a `void` method
-        expectTypeOf<Extract<ReturnType<BackendModule['read']>, Promise<any>>>().toEqualTypeOf<
-          Promise<ResourceKey | boolean | null | undefined>
-        >();
-        expectTypeOf<
-          Extract<ReturnType<NonNullable<BackendModule['readMulti']>>, Promise<any>>
-        >().toEqualTypeOf<Promise<Resource | null | undefined | void>>();
+      it('does not declare the results as `void`', () => {
+        // `@typescript-eslint/no-misused-promises` reports async implementations of a `void` method
+        expectTypeOf<ReturnType<BackendModule['read']>>().toBeUnknown();
+        expectTypeOf<ReturnType<NonNullable<BackendModule['readMulti']>>>().toBeUnknown();
         expectTypeOf<ReturnType<NonNullable<BackendModule['create']>>>().toBeUnknown();
       });
 
@@ -128,16 +122,31 @@ describe('modules', () => {
         });
       });
 
-      it('accepts values, and async functions that answer through the callback', () => {
+      it('accepts plain values', () => {
         assertType<BackendModule>({
           type: 'backend',
           callbackApi: false,
           init() {},
-          read: () => null,
+          read: () => ({ key: 'value' }),
           readMulti: () => ({ en: { namespace: { key: 'value' } } }),
           create: () => 1,
         });
+      });
 
+      it('accepts any return value of a callback backend', () => {
+        assertType<BackendModule>({
+          type: 'backend',
+          callbackApi: true,
+          init() {},
+          read: (_language, _namespace, callback) => {
+            return setTimeout(() => callback(null, {}), 10);
+          },
+          readMulti: (_languages, _namespaces, callback) => {
+            return setTimeout(() => callback(null, {}), 10);
+          },
+        });
+
+        // async, but the data goes to the callback
         assertType<BackendModule>({
           type: 'backend',
           callbackApi: true,
@@ -160,7 +169,6 @@ describe('modules', () => {
       });
 
       it('as class and as extended interface', () => {
-        // `BackendModule` has to stay an interface: a class cannot implement a union type
         class PromiseBackend implements BackendModule<{ path: string }> {
           static type = 'backend' as const;
 
