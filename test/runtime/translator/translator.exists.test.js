@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeAll } from 'vitest';
+import i18next from '../../../src/index.js';
 import Translator from '../../../src/Translator';
 import ResourceStore from '../../../src/ResourceStore.js';
 import LanguageUtils from '../../../src/LanguageUtils';
@@ -113,6 +114,33 @@ describe('Translator', () => {
       };
 
       expect(isObjectKey('deep')).toBe(true); // object key
+    });
+
+    it('gives the same answer for every count when the plural forms have no value', async () => {
+      const instance = i18next.createInstance();
+      await instance.init({
+        lng: 'en',
+        resources: {
+          en: {
+            translation: {
+              untranslated_one: '',
+              untranslated_other: '',
+              empty: '',
+              onlyOther_other: '{{count}} items',
+            },
+          },
+        },
+      });
+      [1, 5].forEach((count) => {
+        expect(instance.exists('untranslated', { count })).toBe(false);
+        expect(instance.exists('untranslated', { count, context: 'male' })).toBe(false);
+        expect(instance.exists('empty', { count })).toBe(true);
+        // the "other" form still fills in for a missing form
+        expect(instance.exists('onlyOther', { count })).toBe(true);
+      });
+      expect(instance.t('untranslated', { count: 1, returnDetails: true }).exactUsedKey).toBe(
+        'untranslated',
+      );
     });
   });
 });

@@ -565,6 +565,7 @@ class Translator extends EventEmitter {
           usedLng = code;
 
           const finalKeys = [key];
+          let otherForms = 0; // how many of the first finalKeys are filled in from the "other" form
 
           if (this.i18nFormat?.addLookupKeys) {
             this.i18nFormat.addLookupKeys(finalKeys, key, code, ns, opt);
@@ -616,8 +617,10 @@ class Translator extends EventEmitter {
                   finalKeys.unshift(
                     `${key}${this.options.contextSeparator || '_'}${opt.context}${otherSuffix}`,
                   );
+                  otherForms += 1;
                 }
                 finalKeys.unshift(key + otherSuffix);
+                otherForms += 1;
               }
             }
           }
@@ -626,8 +629,13 @@ class Translator extends EventEmitter {
           let possibleKey;
           while ((possibleKey = finalKeys.pop())) {
             if (!this.isValidLookup(found)) {
-              exactUsedKey = possibleKey;
-              found = this.getResource(code, ns, possibleKey, opt);
+              const value = this.getResource(code, ns, possibleKey, opt);
+              // the "other" form fills in only with a value: a missing or empty one leaves the result
+              // of the lookups before it, which exists() reads
+              if (finalKeys.length >= otherForms || this.isValidLookup(value)) {
+                exactUsedKey = possibleKey;
+                found = value;
+              }
             }
           }
         });
