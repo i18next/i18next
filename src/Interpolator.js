@@ -122,10 +122,10 @@ class Interpolator {
       return new RegExp(pattern, 'g');
     };
 
-    this.regexp = getOrResetRegExp(this.regexp, `${this.prefix}(.+?)${this.suffix}`);
+    this.regexp = getOrResetRegExp(this.regexp, `${this.prefix}(?:(.+?)${this.suffix}|.+)`);
     this.regexpUnescape = getOrResetRegExp(
       this.regexpUnescape,
-      `${this.prefix}${this.unescapePrefix}(.+?)${this.unescapeSuffix}${this.suffix}`,
+      `${this.prefix}${this.unescapePrefix}(?:(.+?)${this.unescapeSuffix}${this.suffix}|.+)`,
     );
     // Every alternative starts with a different char (plain / " / ' / "("), so there is
     // only one way to split the input. Overlapping alternatives (e.g. `[^()"']+` inside
@@ -260,6 +260,7 @@ class Interpolator {
       // from the start: a t() inside a callback of the unescape pass may have moved the regexp
       todo.regex.lastIndex = 0;
       while ((match = todo.regex.exec(str))) {
+        if (match[1] === undefined) continue; // no suffix after it on this line
         const at = match.index - shift;
         const written = unescapedValues.find(([start, end]) => at >= start && at < end);
         if (written) {
@@ -438,9 +439,12 @@ class Interpolator {
        *
        * Since v25.3.0 also this is possible: https://github.com/i18next/i18next/pull/2325
        */
-      const keyEndIndex = /{.*}/s.test(match[1])
-        ? match[1].lastIndexOf('}') + 1
-        : match[1].indexOf(this.formatSeparator);
+      const optionsStart = match[1].indexOf('{');
+      const optionsEnd = match[1].lastIndexOf('}') + 1;
+      const keyEndIndex =
+        optionsStart > -1 && optionsEnd > optionsStart
+          ? optionsEnd
+          : match[1].indexOf(this.formatSeparator);
       if (keyEndIndex !== -1) {
         // a separator inside a format's options stays: $t(key, join(separator: ', '))
         formatters = splitFormats(match[1].slice(keyEndIndex), this.formatSeparator)

@@ -329,3 +329,62 @@ describe('security: a key with a huge number of segments', () => {
     expect(Date.now() - start).toBeLessThan(500);
   });
 });
+
+describe('security: a value with many unclosed placeholders', () => {
+  const init = async () => {
+    const instance = i18next.createInstance();
+    await instance.init({
+      lng: 'en',
+      showSupportNotice: false,
+      resources: {
+        en: {
+          translation: {
+            escaped: 'Hi {{v}}!',
+            unescaped: 'Hi {{- v}}!',
+            nextLine: '{{- v}}\n{{name}}',
+            nested: 'x $t({{v}})',
+            nestedUnescaped: 'x $t({{- v}})',
+            nestedOptions: 'x $t(inner, { "n": "{{v}}" })',
+            inner: 'inner {{- n}}',
+          },
+        },
+      },
+    });
+    return instance;
+  };
+
+  // all but `escaped` took 3 seconds and more at this length, four times as long at twice the length
+  const values = { '{{': 64000, '{': 128000, '{{-': 42000, '{{x\n': 42000 };
+  ['escaped', 'unescaped', 'nextLine', 'nested', 'nestedUnescaped', 'nestedOptions'].forEach(
+    (key) => {
+      it(`stays linear: ${key}`, async () => {
+        const instance = await init();
+        Object.entries(values).forEach(([part, times]) => {
+          const v = part.repeat(times);
+          const start = Date.now();
+          const text = instance.t(key, { v, name: 'Ann' });
+          expect(Date.now() - start).toBeLessThan(500);
+          expect(text.includes(v.trim())).toBe(true); // the key of a nesting is trimmed
+          if (key === 'nextLine') expect(text.endsWith('\nAnn')).toBe(true);
+        });
+      });
+    },
+  );
+
+  it('stays linear with skipOnVariables: false', async () => {
+    const instance = await init();
+    const v = '{{'.repeat(64000);
+    const start = Date.now();
+    const text = instance.t('escaped', { v, interpolation: { skipOnVariables: false } });
+    expect(Date.now() - start).toBeLessThan(500);
+    expect(text).toBe(`Hi ${v}!`);
+  });
+
+  it('still fills in the placeholders around an unclosed one', async () => {
+    const instance = await init();
+    const t = (defaultValue) => instance.t('missing', { defaultValue, a: 'A', b: 'B' });
+    expect(t('{{a}} {{b')).toBe('A {{b');
+    expect(t('{{x\n{{a}} {{- b}}')).toBe('{{x\nA B');
+    expect(t('{{- x\n{{- a}} {{b}} {{')).toBe('{{- x\nA B {{');
+  });
+});
