@@ -1,6 +1,32 @@
 import baseLogger from './logger.js';
 import { getCleanedCode, splitFormats } from './utils.js';
 
+// Options split at `;`, except inside a quoted value: `separator: '; '` is one option. As in
+// splitFormats, the quote closes before the next `;` or at the end; one that never closes is text.
+const splitOptions = (str) => {
+  const opts = [];
+  const closing = /'\s*(?=;|$)/g;
+  let canClose = true; // once no closing quote is found, there is none further on either
+  let start = 0;
+
+  while (start <= str.length) {
+    let end = str.indexOf(';', start);
+    if (end === -1) end = str.length;
+
+    const opening = canClose && /^[^:]*:\s*'/.exec(str.slice(start, end));
+    if (opening) {
+      closing.lastIndex = start + opening[0].length;
+      canClose = closing.test(str);
+      if (canClose) end = closing.lastIndex;
+    }
+
+    opts.push(str.slice(start, end));
+    start = end + 1;
+  }
+
+  return opts;
+};
+
 const parseFormatStr = (formatStr) => {
   const trimmed = formatStr.trim();
   let formatName = trimmed.toLowerCase();
@@ -19,7 +45,7 @@ const parseFormatStr = (formatStr) => {
     } else if (formatName === 'relativetime' && !optStr.includes(':')) {
       if (!formatOptions.range) formatOptions.range = optStr.trim();
     } else {
-      const opts = optStr.split(';');
+      const opts = splitOptions(optStr);
 
       opts.forEach((opt) => {
         if (opt) {

@@ -62,6 +62,10 @@ describe('i18next.translation.formatting', () => {
                   customFormatWithParensInOption: "Hello {{myVar, join(separator: ' (or) ')}}",
                   customFormatWithParensAndCommaInOption:
                     "Hello {{myVar, join(separator: ' (a), ')}}",
+                  formatWithSemicolonInOption: "Hello {{myVar, join(separator: '; ')}}",
+                  formatWithSemicolonInFirstOption: "{{- val, options(a: 'x;y' ; b: 2; c: ';')}}",
+                  nestingFormatWithSemicolonInOption: "$t(key5, suffix(text: '; done'))",
+                  formatWithUnclosedQuoteInOption: "{{- val, options(a: 'x; b: it's; c: 2)}}",
                   nestingFormatWithCommaInOption: "$t(key5, suffix(text: ', done'))",
                   nestingFormatWithParensAndCommaInOption:
                     "$t(key5, suffix(text: ' (a), b'), uppercase)",
@@ -116,6 +120,9 @@ describe('i18next.translation.formatting', () => {
             );
             instance.services.formatter.add('join', (value, lng, options) =>
               value.join(options.separator),
+            );
+            instance.services.formatter.add('options', (_value, _lng, { a, b, c }) =>
+              JSON.stringify({ a, b, c }),
             );
             instance.services.formatter.add('upper', (value) =>
               value.map((item) => item.toUpperCase()),
@@ -361,6 +368,20 @@ describe('i18next.translation.formatting', () => {
       expect(instance.t('nestingFormatWithCommaInOption')).to.eql('Here is some text, done');
       expect(instance.t('nestingFormatWithParensAndCommaInOption')).to.eql(
         'HERE IS SOME TEXT (A), B',
+      );
+    });
+
+    it('keeps a semicolon inside a quoted option value', () => {
+      expect(instance.t('formatWithSemicolonInOption', { myVar: ['Alice', 'Bob'] })).to.eql(
+        'Hello Alice; Bob',
+      );
+      expect(instance.t('formatWithSemicolonInFirstOption', { val: 1 })).to.eql(
+        '{"a":"x;y","b":2,"c":";"}',
+      );
+      expect(instance.t('nestingFormatWithSemicolonInOption')).to.eql('Here is some text; done');
+      // a quote that never closes is text
+      expect(instance.t('formatWithUnclosedQuoteInOption', { val: 1 })).to.eql(
+        '{"a":"x","b":"it\'s","c":2}',
       );
     });
 
