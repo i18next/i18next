@@ -1,4 +1,4 @@
-## Unreleased
+## 27.2.17
 
 - fix: with `returnObjects`, a child key that contains the namespace separator (`{ "9:00": "Open" }`) keeps its translation, and `saveMissing` reports the whole key in the right namespace. Thanks @RitheshKumar26 ([#2499](https://github.com/i18next/i18next/pull/2499), [#2498](https://github.com/i18next/i18next/issues/2498))
 - perf: a placeholder whose formatter options are not closed (`{{x, join(` followed by many format separators) is split in one pass: since 27.2.12 every separator rescanned the format, so a 64 KB key or translation took about 4 seconds. The formats are split as before. Thanks @g4lb ([#2497](https://github.com/i18next/i18next/pull/2497))
