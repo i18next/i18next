@@ -65,6 +65,7 @@ describe('i18next.translation.formatting', () => {
                   nestingFormatWithCommaInOption: "$t(key5, suffix(text: ', done'))",
                   nestingFormatWithParensAndCommaInOption:
                     "$t(key5, suffix(text: ' (a), b'), uppercase)",
+                  formatWithQuotedSemicolon: "{{val, suffix(text: 'a;b'; other: true), uppercase}}",
                   formatWithQuotedParenInOption: "{{val, suffix(text: '('), uppercase}}",
                   nestingFormatWithQuotedParenInOption: "$t(key5, suffix(text: '('), uppercase)",
                   formatWithApostropheInOption: "{{val, suffix(text: x don't), uppercase}}",
@@ -362,6 +363,10 @@ describe('i18next.translation.formatting', () => {
       expect(instance.t('nestingFormatWithParensAndCommaInOption')).to.eql(
         'HERE IS SOME TEXT (A), B',
       );
+    });
+
+    it('keeps semicolons inside a quoted option value', () => {
+      expect(instance.t('formatWithQuotedSemicolon', { val: 'abc' })).to.eql('ABCA;B');
     });
 
     it('a parenthesis in a quoted option value does not take the next format into the options', () => {

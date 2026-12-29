@@ -298,7 +298,7 @@ export const splitFormats = (str, separator) => {
   let start = 0;
 
   for (let i = 0; i < str.length; i += 1) {
-    if (separator && depth === 0 && str.startsWith(separator, i)) {
+    if (!quoted && separator && depth === 0 && str.startsWith(separator, i)) {
       formats.push(str.slice(start, i));
       i += separator.length - 1;
       start = i + 1;

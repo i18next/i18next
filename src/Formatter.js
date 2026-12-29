@@ -19,7 +19,7 @@ const parseFormatStr = (formatStr) => {
     } else if (formatName === 'relativetime' && !optStr.includes(':')) {
       if (!formatOptions.range) formatOptions.range = optStr.trim();
     } else {
-      const opts = optStr.split(';');
+      const opts = splitFormats(optStr, ';');
 
       opts.forEach((opt) => {
         if (opt) {
