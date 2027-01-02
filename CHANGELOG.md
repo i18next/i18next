@@ -1,3 +1,7 @@
+## Unreleased
+
+- fix: a lone `.` is refused as a language code, by `isSafeLanguageCode()` and where i18next takes a language from `lng`, `changeLanguage()` or a detector. It names no language: in a path it is the folder above the language folders. The current i18next backends refuse it themselves, so this matters with an older or a custom backend. Codes with a dot in them (`en_US.UTF-8`) work as before.
+
 ## 27.2.17
 
 - security: a long value with many unclosed placeholders (`{{{{{{…`) no longer blocks `t()` where a text inserts it unescaped (`{{- name}}`) or as the key of a nesting (`$t({{name}})`). The search for placeholders took time quadratic in the length of the value: about 0.8 and 2 seconds for 64,000 characters. A value in `{{name}}` was affected only with `skipOnVariables: false`. The same holds now for a key, a translation and a `defaultValue`. Which placeholders are filled in does not change. Thanks @stilwel ([GHSA-w4q2-6pcp-m7vr](https://github.com/i18next/i18next/security/advisories/GHSA-w4q2-6pcp-m7vr))
