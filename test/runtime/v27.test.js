@@ -522,6 +522,7 @@ describe('v27 behavior', () => {
       [
         '"><img src=x onerror=alert(1)>',
         '../de',
+        '.',
         'a/b',
         'a\\b',
         'en US',
@@ -545,9 +546,11 @@ describe('v27 behavior', () => {
       await instance.changeLanguage('de');
       await instance.changeLanguage('a/b');
       expect(instance.language).to.equal('en');
+      await instance.changeLanguage('.');
+      expect(instance.language).to.equal('en');
       expect(instance.t('key')).to.equal('en');
       const msgs = warnings('refused the language code');
-      expect(msgs).toHaveLength(2);
+      expect(msgs).toHaveLength(3);
       expect(msgs[0]).to.contain(markup);
     });
 
